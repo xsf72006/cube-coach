@@ -39,8 +39,8 @@ export function toStickers(s: CubeState): Face[] {
 }
 
 export function fromStickers(st: Face[]): CubeState {
-  const cp = new Array(8).fill(-1), co = new Array(8).fill(0);
-  const ep = new Array(12).fill(-1), eo = new Array(12).fill(0);
+  const cp: number[] = new Array(8).fill(-1), co: number[] = new Array(8).fill(0);
+  const ep: number[] = new Array(12).fill(-1), eo: number[] = new Array(12).fill(0);
   for (let slot = 0; slot < 8; slot++) {
     const got = cornerFacelet[slot].map((i) => st[i]);
     outer: for (let piece = 0; piece < 8; piece++) {
