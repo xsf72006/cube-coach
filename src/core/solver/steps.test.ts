@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { solvedState, statesEqual } from '../state';
 import { alg, applyMoves } from '../moves';
 import { findCorner, findEdge, newCtx, push, uTurns } from './steps';
-import { crossSolved, f2lSolved, firstLayerSolved } from './goals';
+import { crossSolved, f2lSolved, firstLayerSolved, yellowCrossSolved, yellowEdgesSolved, yellowCornersPlaced } from './goals';
 
 describe('solver utilities', () => {
   it('findEdge and findCorner locate pieces after moves', () => {
@@ -36,5 +36,19 @@ describe('solver utilities', () => {
     expect(crossSolved(s) && firstLayerSolved(s) && f2lSolved(s)).toBe(true);
     const broken = applyMoves(s, alg('D'));
     expect(crossSolved(broken)).toBe(false);
+  });
+
+  it('yellow-stage predicates discriminate correctly', () => {
+    const s = solvedState();
+    expect(yellowCrossSolved(s) && yellowEdgesSolved(s) && yellowCornersPlaced(s)).toBe(true);
+    // U rotation keeps the yellow cross (orientations) but breaks edge/corner placement
+    const turned = applyMoves(s, alg('U'));
+    expect(yellowCrossSolved(turned)).toBe(true);
+    expect(yellowEdgesSolved(turned)).toBe(false);
+    expect(yellowCornersPlaced(turned)).toBe(false);
+    // corner 3-cycle leaves all edges home but displaces corners
+    const cycled = applyMoves(s, alg("U R U' L' U R' U' L"));
+    expect(yellowEdgesSolved(cycled)).toBe(true);
+    expect(yellowCornersPlaced(cycled)).toBe(false);
   });
 });
