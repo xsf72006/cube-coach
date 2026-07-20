@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { isSolved, solvedState } from '../state';
 import { applyMoves } from '../moves';
 import { randomStates } from '../testing/random';
-import { STAGES, nextStep, solve } from './index';
+import { STAGES, hintSession, nextStep, solve } from './index';
 
 describe('solver pipeline', () => {
   it('solves 1000 random scrambles, honoring every stage goal at its boundary', () => {
@@ -31,5 +31,38 @@ describe('solver pipeline', () => {
       s = applyMoves(s, [st.move]);
     }
     expect(isSolved(s)).toBe(true);
+  });
+
+  it('interleaved hintSession instances solve independently without clobbering each other', () => {
+    // Regression test: the shared-global cache previously used by nextStep
+    // let two concurrently-progressing solves stomp on each other's cached
+    // plan, degrading to re-derivation-from-scratch every call — which can
+    // fail to terminate (see yellowCornersOrient.ts / index.ts commit
+    // history). Drive two independent scrambles through two independent
+    // sessions, advancing them in strict alternation, and confirm both
+    // still reach solved.
+    const [a] = randomStates(1, 99);
+    const [b] = randomStates(1, 12345);
+    const sessionA = hintSession();
+    const sessionB = hintSession();
+    let stateA = a;
+    let stateB = b;
+    let doneA = false;
+    let doneB = false;
+    for (let i = 0; i < 500; i++) {
+      if (!doneA) {
+        const st = sessionA.next(stateA);
+        if (st === null) doneA = true;
+        else stateA = applyMoves(stateA, [st.move]);
+      }
+      if (!doneB) {
+        const st = sessionB.next(stateB);
+        if (st === null) doneB = true;
+        else stateB = applyMoves(stateB, [st.move]);
+      }
+      if (doneA && doneB) break;
+    }
+    expect(isSolved(stateA)).toBe(true);
+    expect(isSolved(stateB)).toBe(true);
   });
 });

@@ -24,7 +24,9 @@ export function yellowCornersOrient(start: CubeState): StageResult {
       continue;
     }
     if ([1, 2, 3].some((s) => ctx.state.co[s] !== 0)) {
-      push(ctx, alg('U'), 'orient.next', [{ kind: 'corner', piece: ctx.state.cp[1] }]);
+      // U sends new.cp[0] = old.cp[3] (see moves.ts's U def), so the piece
+      // rotating into URF is the one currently at slot 3, not slot 1.
+      push(ctx, alg('U'), 'orient.next', [{ kind: 'corner', piece: ctx.state.cp[3] }]);
       continue;
     }
     // All U corners oriented: the whole cube is solved up to a U-layer rotation.
