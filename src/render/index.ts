@@ -31,7 +31,7 @@ export function createCubeRenderer(
   const fill = new DirectionalLight(0xffffff, 0.5); fill.position.set(-5, -3, -4); scene.add(fill);
 
   const camera = new PerspectiveCamera(35, 1, 0.1, 100);
-  camera.position.set(4.2, 4.4, 6.4);
+  camera.position.set(4.9, 5.1, 7.5);
   camera.lookAt(0, 0, 0);
 
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
