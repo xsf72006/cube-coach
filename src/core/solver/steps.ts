@@ -1,4 +1,4 @@
-import type { CubeState, Move, PieceRef, Step } from '../types';
+import type { CubeState, Move, PieceRef, ReasonKey, Step } from '../types';
 import { cloneState } from '../state';
 import { applyMove } from '../moves';
 
@@ -8,7 +8,7 @@ export function newCtx(start: CubeState): Ctx {
   return { state: cloneState(start), steps: [] };
 }
 
-export function push(ctx: Ctx, moves: Move[], reasonKey: string, targetPieces: PieceRef[]): void {
+export function push(ctx: Ctx, moves: Move[], reasonKey: ReasonKey, targetPieces: PieceRef[]): void {
   for (const move of moves) {
     ctx.state = applyMove(ctx.state, move);
     ctx.steps.push({ move, reasonKey, targetPieces });

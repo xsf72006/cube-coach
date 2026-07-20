@@ -15,5 +15,16 @@ export interface CubeState { cp: number[]; co: number[]; ep: number[]; eo: numbe
 
 export interface PieceRef { kind: 'edge' | 'corner'; piece: number }
 
+export const REASON_KEYS = [
+  'cross.free', 'cross.lift', 'cross.align', 'cross.tuck', 'cross.drop',
+  'corner.free', 'corner.align', 'corner.insert',
+  'middle.eject', 'middle.align', 'middle.insert',
+  'yellowCross.setup', 'yellowCross.dance',
+  'yellowEdges.align', 'yellowEdges.cycle',
+  'yellowCorners.cycle',
+  'orient.twist', 'orient.next', 'orient.final',
+] as const;
+export type ReasonKey = (typeof REASON_KEYS)[number];
+
 /** One solver move plus what the UI needs to teach it. */
-export interface Step { move: Move; reasonKey: string; targetPieces: PieceRef[] }
+export interface Step { move: Move; reasonKey: ReasonKey; targetPieces: PieceRef[] }

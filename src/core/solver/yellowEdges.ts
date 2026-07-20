@@ -33,6 +33,11 @@ export function yellowEdges(start: CubeState): StageResult {
     if (setup > 0) {
       push(ctx, [{ face: 'U', turns: setup as 1 | 2 | 3 }], 'yellowEdges.align', target);
     }
+    // If neither anchor was found (setup stays -1, e.g. a max-one-matched
+    // 3-cycle pattern has no adjacent/opposite pair to align on), we fall
+    // through and apply Sune unaligned anyway: it deliberately re-shuffles
+    // the U layer into a pattern the next guard iteration CAN anchor on.
+    // The guard counter bounds how many such unaligned attempts are allowed.
     push(ctx, alg(SUNE), 'yellowEdges.cycle', target);
   }
   return { steps: ctx.steps, state: ctx.state };

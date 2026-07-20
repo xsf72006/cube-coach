@@ -2,10 +2,6 @@
   "name": "cube-coach",
   "version": "0.1.0",
   "description": "",
-  "main": "index.js",
-  "directories": {
-    "doc": "docs"
-  },
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest"
@@ -14,7 +10,7 @@
   "author": "",
   "license": "ISC",
   "type": "module",
-  "private": "true",
+  "private": true,
   "devDependencies": {
     "typescript": "^7.0.2",
     "vitest": "^4.1.10"

@@ -11,8 +11,12 @@ import { yellowCornersPos } from './yellowCornersPos';
 import { yellowCornersOrient } from './yellowCornersOrient';
 import type { StageResult } from './whiteCross';
 
+export type StageKey =
+  | 'whiteCross' | 'whiteCorners' | 'middleEdges' | 'yellowCross'
+  | 'yellowEdges' | 'yellowCornersPos' | 'yellowCornersOrient';
+
 export interface Stage {
-  key: string;
+  key: StageKey;
   solve: (s: CubeState) => StageResult;
   goal: (s: CubeState) => boolean;
 }
@@ -28,7 +32,7 @@ export const STAGES: Stage[] = [
 ];
 
 /** Full layer-by-layer solution from any legal state, grouped by stage. */
-export function solve(start: CubeState): { key: string; steps: Step[] }[] {
+export function solve(start: CubeState): { key: StageKey; steps: Step[] }[] {
   let state = start;
   return STAGES.map((stage) => {
     const result = stage.solve(state);

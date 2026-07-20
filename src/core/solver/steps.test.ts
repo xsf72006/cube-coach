@@ -14,9 +14,9 @@ describe('solver utilities', () => {
 
   it('push applies moves to ctx state and records steps with reasons', () => {
     const ctx = newCtx(solvedState());
-    push(ctx, alg("R U R'"), 'test.reason', [{ kind: 'edge', piece: 4 }]);
+    push(ctx, alg("R U R'"), 'cross.free', [{ kind: 'edge', piece: 4 }]);
     expect(ctx.steps.length).toBe(3);
-    expect(ctx.steps[0].reasonKey).toBe('test.reason');
+    expect(ctx.steps[0].reasonKey).toBe('cross.free');
     expect(ctx.steps[2].move).toEqual({ face: 'R', turns: 3 });
     expect(statesEqual(ctx.state, applyMoves(solvedState(), alg("R U R'")))).toBe(true);
   });
