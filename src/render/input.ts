@@ -18,16 +18,7 @@ export function resolveDrag(
   const FACES: [string, string][] = [['R', 'L'], ['U', 'D'], ['F', 'B']];
   const face = (layer > 0 ? FACES[axis][0] : FACES[axis][1]) as Move['face'];
   const sameSign = Math.sign(v.getComponent(axis)) === Math.sign(layer);
-  // d x n's chirality only lines up with sign(layer) directly when the touched
-  // face's own normal is the z-partner (F/B); touching a face whose normal is
-  // x or y (R/L/U/D) while turning a *different* axis inverts it. Verified
-  // against applyMoves + the animator's clockwise convention — see
-  // task-5-report.md for the full derivation (pinned by tests 5 & 6: touching
-  // U to turn R, and touching R to turn B).
-  const normalAbs = [Math.abs(normal[0]), Math.abs(normal[1]), Math.abs(normal[2])];
-  const touchAxis = normalAbs.indexOf(Math.max(...normalAbs));
-  const clockwise = touchAxis === 2 ? sameSign : !sameSign;
-  return { face, turns: clockwise ? 1 : 3 };
+  return { face, turns: sameSign ? 1 : 3 };
 }
 
 export interface PointerDeps {

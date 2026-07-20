@@ -17,11 +17,11 @@ describe('resolveDrag', () => {
   it('front face, bottom row, drag left -> D counterclockwise', () => {
     expect(resolveDrag([0, -1, 1], F, [-1, 0, 0])).toEqual({ face: 'D', turns: 3 });
   });
-  it('top face, right column, drag toward viewer -> R clockwise', () => {
-    expect(resolveDrag([1, 1, 0], U, [0, 0, 1])).toEqual({ face: 'R', turns: 1 });
+  it('top face, right column, drag toward viewer -> R counterclockwise', () => {
+    expect(resolveDrag([1, 1, 0], U, [0, 0, 1])).toEqual({ face: 'R', turns: 3 });
   });
-  it('right face, drag up along back column -> B', () => {
-    expect(resolveDrag([1, 1, -1], R, [0, 1, 0])).toEqual({ face: 'B', turns: 3 });
+  it('right face, drag up along back column -> B clockwise', () => {
+    expect(resolveDrag([1, 1, -1], R, [0, 1, 0])).toEqual({ face: 'B', turns: 1 });
   });
   it('middle-slice drags return null', () => {
     expect(resolveDrag([0, 0, 1], F, [0, 1, 0])).toBeNull(); // front center, vertical drag
