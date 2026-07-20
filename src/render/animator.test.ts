@@ -54,4 +54,19 @@ describe('animator', () => {
     expect(() => anim.tick(16)).not.toThrow();
     expect(anim.isBusy()).toBe(false);
   });
+
+  it('clear cancels the in-flight job and drops the queue', () => {
+    const view = buildCubeMeshes();
+    view.paint(solvedState());
+    const anim = createAnimator(view);
+    anim.enqueue({ face: 'F', turns: 1 }, applyMoves(solvedState(), alg('F')));
+    anim.enqueue({ face: 'U', turns: 1 }, applyMoves(solvedState(), alg('F U')));
+    anim.tick(80);
+    anim.clear();
+    expect(anim.isBusy()).toBe(false);
+    const urf = view.byKey.get(cubieKey(1, 1, 1))!;
+    const frozen = urf.position.toArray();
+    anim.tick(500); // no-op after clear: nothing moves, nothing repaints
+    expect(urf.position.toArray()).toEqual(frozen);
+  });
 });

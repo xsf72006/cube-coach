@@ -7,6 +7,7 @@ export interface Animator {
   enqueue(move: Move, after: CubeState): void;
   tick(dtMs: number): void;
   isBusy(): boolean;
+  clear(): void;
 }
 
 interface Job { move: Move; after: CubeState }
@@ -44,6 +45,10 @@ export function createAnimator(view: CubeMeshes): Animator {
       if (!current) start(queue.shift()!);
     },
     isBusy: () => current !== null,
+    clear() {
+      current = null;
+      queue.length = 0;
+    },
     tick(dtMs) {
       if (!current) return;
       current.elapsed += dtMs;

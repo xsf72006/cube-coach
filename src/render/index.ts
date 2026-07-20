@@ -81,7 +81,7 @@ export function createCubeRenderer(
   }
 
   return {
-    setState: (state) => { view.snap(); view.paint(state); },
+    setState: (state) => { animator.clear(); view.snap(); view.paint(state); },
     playMove: (move, after) => animator.enqueue(move, after),
     showHint: (step, state) => {
       clearHint();
