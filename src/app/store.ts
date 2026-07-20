@@ -115,6 +115,7 @@ export function createAppStore(deps: AppDeps) {
     },
 
     devSolveInstant() {
+      set((s) => ({ hintsUsed: Math.max(1, s.hintsUsed) }));
       for (const stage of solve(get().cube)) {
         for (const step of stage.steps) get().applyUserMove(step.move);
       }

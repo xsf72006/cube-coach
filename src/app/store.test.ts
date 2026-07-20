@@ -96,5 +96,6 @@ describe('app store', () => {
     store.getState().devSolveInstant();
     expect(store.getState().phase).toBe('solved');
     expect(store.getState().history.length).toBe(1);
+    expect(store.getState().history[0].hints).toBeGreaterThan(0);
   });
 });
