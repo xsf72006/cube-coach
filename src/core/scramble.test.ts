@@ -29,5 +29,7 @@ describe('scramble', () => {
     const states = randomStates(5, 100);
     expect(states.length).toBe(5);
     for (const s of states) expect(isSolved(s)).toBe(false);
+    const keys = new Set(states.map((s) => JSON.stringify(s)));
+    expect(keys.size).toBe(states.length);
   });
 });
