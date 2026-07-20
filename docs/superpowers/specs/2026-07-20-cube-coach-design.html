@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cube Coach — Design Spec</title>
+<link rel="stylesheet" href="file:///Users/sefer/.claude/markdown-style.css">
+
+</head>
+<body>
+<main>
+<h1 id="cube-coach-design-spec">Cube Coach — Design Spec<a class="headerlink" href="#cube-coach-design-spec" title="Permanent link">&para;</a></h1>
+<p><strong>Date:</strong> 2026-07-20
+<strong>Status:</strong> Approved for planning
+<strong>Working name:</strong> Cube Coach (renameable; see Naming)</p>
+<h2 id="what-and-why">What and why<a class="headerlink" href="#what-and-why" title="Permanent link">&para;</a></h2>
+<p>A free, static web app that teaches people to solve a 3×3 twisty puzzle and lets
+them practice. Two modes:</p>
+<ul>
+<li><strong>Tutorial</strong> — guided hands-on solving. No notation, no formulas. The app shows
+  which face to turn and why; the learner does every move themselves.</li>
+<li><strong>Exercise</strong> — free solving: scramble, timer, and an on-demand single-move hint.</li>
+</ul>
+<p><strong>Audience:</strong> the general public. This is a portfolio asset — polished, shareable,
+bilingual (EN / 繁體中文), no monetization, no accounts.</p>
+<p><strong>Primary acceptance test:</strong> the author — who cannot currently solve a cube —
+learns to solve a physical 3×3 using tutorial mode.</p>
+<h2 id="naming">Naming<a class="headerlink" href="#naming" title="Permanent link">&para;</a></h2>
+<p>"Rubik's" is a trademark (Spin Master). The product name, page title, and copy
+must not use it; describe the product as a "3×3 twisty-puzzle trainer".
+"Cube Coach" is a working name and can change at any time before launch.</p>
+<h2 id="approach">Approach<a class="headerlink" href="#approach" title="Permanent link">&para;</a></h2>
+<p><strong>Own teaching engine.</strong> Off-the-shelf solvers (e.g. Kociemba-based cubejs)
+produce short computer solutions that cannot be taught, and cubing.js's
+<code>&lt;twisty-player&gt;</code> is built for displaying algorithms, not guiding interaction.
+We instead write a custom layer-by-layer (LBL) solver whose every step carries a
+plain-language reason and the pieces involved. The solver powers both tutorial
+guidance and exercise hints, from any legal cube state.</p>
+<h2 id="architecture">Architecture<a class="headerlink" href="#architecture" title="Permanent link">&para;</a></h2>
+<p><strong>Stack:</strong> Vite + TypeScript + React (UI chrome), three.js (cube canvas),
+zustand (single app store), vitest + Playwright (tests). Static deployment
+(GitHub Pages). All persistence in <code>localStorage</code>. No backend.</p>
+<p><strong>Three layers, strict one-way dependencies</strong> (app → render → core):</p>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Contents</th>
+<th>Depends on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>src/core/</code></td>
+<td>Cube state model, move engine, scrambler, LBL solver</td>
+<td>nothing (pure TS)</td>
+</tr>
+<tr>
+<td><code>src/render/</code></td>
+<td>three.js scene: meshes, turn animations, drag/tap input, arrow + sticker-highlight overlays</td>
+<td>core</td>
+</tr>
+<tr>
+<td><code>src/app/</code></td>
+<td>React: mode screens, instruction panel, timer, settings, i18n</td>
+<td>core + render</td>
+</tr>
+</tbody>
+</table>
+<p><code>core/</code> runs headless and is fully unit-testable; the solver is developed and
+verified in tests before any rendering exists.</p>
+<p><strong>Cube state model:</strong> cubie-based — 20 movable pieces (12 edges, 8 corners),
+each with position and orientation, plus fixed centers. A 54-sticker view is
+derived for rendering. Rationale: the teaching solver reasons about <em>pieces</em>
+("where is the white-red edge and which way is it flipped?"), which is a direct
+lookup in a cubie model and an error-prone reverse search in a sticker array.</p>
+<h2 id="tutorial-mode">Tutorial mode<a class="headerlink" href="#tutorial-mode" title="Permanent link">&para;</a></h2>
+<p><strong>Core loop:</strong> the app scrambles, the solver computes a full LBL solution from
+that exact state, and for each move shows three things at once:</p>
+<ol>
+<li>an <strong>arrow</strong> on the face to turn,</li>
+<li>a <strong>highlight</strong> on the piece(s) being moved,</li>
+<li>a <strong>one-line reason</strong> ("bring the white-blue edge up next to its center").</li>
+</ol>
+<p>The learner performs the move by dragging (or by tapping the arrow). No
+watch-only animations; every move is the learner's.</p>
+<p><strong>Curriculum — 7 stages</strong> (classic beginner method, each opening with a 2–3
+sentence idea before hands-on solving):</p>
+<ol>
+<li>White cross</li>
+<li>White corners (first layer)</li>
+<li>Middle-layer edges</li>
+<li>Yellow cross</li>
+<li>Yellow edges home</li>
+<li>Yellow corners home</li>
+<li>Twist yellow corners (finish)</li>
+</ol>
+<p><strong>Assistance levels — training wheels come off per stage:</strong></p>
+<ol>
+<li><strong>Guided</strong> — arrow + highlight + reason for every move.</li>
+<li><strong>Goal mode</strong> — only the target piece and its destination highlighted;
+   hints on demand.</li>
+<li><strong>Solo</strong> — the stage goal in words only; the app confirms completion.</li>
+</ol>
+<p>Level selection is manual — the learner picks the level per stage; the app
+suggests moving up after a clean stage completion. Progress (per-stage level
+reached) persists locally.</p>
+<p><strong>Mistakes:</strong> the solver is stateless, so a wrong move just means "recompute
+from here" — with an optional one-tap undo. No failure states.</p>
+<p><strong>Notation policy:</strong> the UI never displays move notation. Last-layer stages
+internally use the standard short algorithms; the stage intro explains the idea
+("repeat this 4-move dance until the corner drops in"), and the learner follows
+arrows.</p>
+<h2 id="the-solver-core">The solver (core)<a class="headerlink" href="#the-solver-core" title="Permanent link">&para;</a></h2>
+<p>A pipeline of stage functions, one per curriculum stage:</p>
+<div class="highlight"><pre><span></span><code>type Step = { move: Move; reasonKey: string; targetPieces: PieceId[] }
+solveStage(state: CubeState): Step[]
+</code></pre></div>
+<ul>
+<li><strong>Reasons are templated i18n keys</strong> (e.g. <code>edge.liftToTop</code> with piece params),
+  not freeform strings — keeps EN/繁中 translation tractable.</li>
+<li><strong>Stage invariance:</strong> each stage solver must preserve all earlier stages' work.</li>
+<li><strong>Termination:</strong> each stage solver must reach its goal from any legal state
+  that satisfies the previous stages.</li>
+<li>The exercise-mode hint is the same engine: compute the next step from the
+  current state, show one move.</li>
+</ul>
+<h2 id="exercise-mode">Exercise mode<a class="headerlink" href="#exercise-mode" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Scramble:</strong> 20–25 random moves, never two consecutive moves on the same
+  face (random-state scrambles are out of scope).</li>
+<li><strong>Timer:</strong> starts on the first turn after a scramble, stops on
+  solved-detection. Solved in any orientation counts.</li>
+<li><strong>Hint:</strong> one tap shows a single guided move (highlight + arrow + reason),
+  then guidance fades out. Each solve records its hint count; <strong>personal best
+  counts hint-free solves only</strong>.</li>
+<li><strong>History:</strong> last 50 solves (time, date, hint count) in <code>localStorage</code>.</li>
+</ul>
+<h2 id="ui-and-interaction">UI and interaction<a class="headerlink" href="#ui-and-interaction" title="Permanent link">&para;</a></h2>
+<ul>
+<li>One dominant cube canvas. <strong>Desktop:</strong> cube left, one card column right
+  (instruction / timer / stage list). <strong>Phone:</strong> cube fills the top ~65%, a
+  bottom card holds the same content.</li>
+<li><strong>Input:</strong> drag on a face turns it; drag on empty space orbits the camera;
+  tapping a guidance arrow performs that move. A minimum drag threshold
+  prevents accidental turns on touch.</li>
+<li><strong>Visual identity:</strong> personal design system v1.4 — paper background, near-black
+  ink, hairlines, square corners, light + Espresso dark. The rust accent marks
+  interaction signals only: guidance arrows and the hint button. Cube sticker
+  colors are the standard six and sit outside the design-system palette.</li>
+<li><strong>Chrome:</strong> two-tab top bar (Tutorial / Exercise), language toggle EN/繁體中文
+  (default from browser language; choice persisted).</li>
+<li>No sound.</li>
+</ul>
+<h2 id="data-and-persistence">Data and persistence<a class="headerlink" href="#data-and-persistence" title="Permanent link">&para;</a></h2>
+<p><code>localStorage</code> only: tutorial progress, current cube state + mode (closing the
+tab mid-solve restores exactly), solve history, settings (language, theme).
+No accounts, no analytics.</p>
+<h2 id="error-handling">Error handling<a class="headerlink" href="#error-handling" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>WebGL unavailable:</strong> clean fallback message; no broken canvas.</li>
+<li><strong>Impossible solver state</strong> (should be prevented by invariant tests): React
+  error boundary offers "reset cube"; never traps the user.</li>
+<li><strong>Interrupted session:</strong> state restored from <code>localStorage</code> on load.</li>
+</ul>
+<h2 id="testing">Testing<a class="headerlink" href="#testing" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>core/</strong> carries the pyramid: vitest unit tests per stage solver, plus
+  property tests — 1,000 random scrambles asserting, per stage, (a) the stage
+  solver terminates at its goal and (b) all earlier stages' work still verifies.</li>
+<li><strong>render/</strong>: state → sticker-color mapping tests; animation math as pure
+  functions.</li>
+<li><strong>app/</strong>: React Testing Library for mode flows; one Playwright smoke test each
+  for desktop and mobile viewports (scramble → hint → programmatic solve).</li>
+<li><strong>Human acceptance:</strong> the author learns to solve a physical cube via tutorial
+  mode.</li>
+</ul>
+<h2 id="out-of-scope-v1">Out of scope (v1)<a class="headerlink" href="#out-of-scope-v1" title="Permanent link">&para;</a></h2>
+<p>Other cube sizes (2×2, 4×4), sound, accounts, leaderboards, stats charts,
+offline/PWA packaging, speed methods (CFOP), random-state scrambles.</p>
+</main>
+</body>
+</html>
