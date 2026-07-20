@@ -1,0 +1,4 @@
+/* STUB (Plan 2): the canonical design system self-hosts Hanken Grotesk,
+   Noto Sans HK, Newsreader/Noto Serif TC and JetBrains Mono (~16MB with CJK
+   slices). Plan 3 vendors the Latin subsets for deploy. Until then the
+   --font-* tokens keep their family names and resolve to system fallbacks. */
