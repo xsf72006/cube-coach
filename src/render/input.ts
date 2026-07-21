@@ -1,4 +1,4 @@
-import { Plane, Raycaster, Vector2, Vector3, type Camera, type Mesh } from 'three';
+import { Plane, Raycaster, Vector2, Vector3, type Camera, type Mesh, type Object3D } from 'three';
 import type { Move } from '../core';
 
 /** Pure drag resolution — see plan for the derivation; tests pin the signs. */
@@ -28,6 +28,8 @@ export interface PointerDeps {
   isBusy(): boolean;
   setOrbitEnabled(enabled: boolean): void;
   onMove(move: Move): void;
+  getArrowTargets(): Object3D[];
+  onArrowTap(): void;
 }
 
 const DRAG_THRESHOLD = 0.35;
@@ -53,6 +55,11 @@ export function attachPointerInput(deps: PointerDeps): () => void {
   const onDown = (e: PointerEvent) => {
     if (deps.isBusy()) return;
     raycaster.setFromCamera(ndc(e), deps.camera);
+    const arrows = deps.getArrowTargets();
+    if (arrows.length > 0) {
+      const hit = raycaster.intersectObjects(arrows, true)[0];
+      if (hit) { deps.onArrowTap(); return; }
+    }
     const hit = raycaster.intersectObjects(deps.cubies, false)[0];
     if (!hit || !hit.face) { deps.setOrbitEnabled(true); return; }
     deps.setOrbitEnabled(false);

@@ -2,7 +2,7 @@ import {
   ConeGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry,
   TorusGeometry, Vector3,
 } from 'three';
-import type { CubeState, Move, PieceRef } from '../core';
+import type { CubeState, Move, PieceRef, Step } from '../core';
 import { cornerFacelet, edgeFacelet } from '../core';
 import { FACELET_INFO, faceAxis } from './geometry';
 
@@ -46,5 +46,14 @@ export function buildArrow(move: Move, accentHex: number): Group {
   group.position.copy(normal).multiplyScalar(1.75);
   // default arc runs counterclockwise (turns: 3); mirror for clockwise turns
   if (move.turns !== 3) group.scale.x = -1;
+  return group;
+}
+
+export function buildGuide(
+  step: Step, state: CubeState, mode: 'full' | 'targets', accentHex: number,
+): Group {
+  const group = new Group();
+  group.add(buildHighlights(faceletsOfPieces(state, step.targetPieces), accentHex));
+  if (mode === 'full') group.add(buildArrow(step.move, accentHex));
   return group;
 }

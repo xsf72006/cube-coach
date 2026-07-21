@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Group, Mesh } from 'three';
-import { alg, applyMoves, edgeFacelet, solvedState } from '../core';
-import { buildArrow, buildHighlights, faceletsOfPieces } from './overlay';
+import { alg, applyMoves, edgeFacelet, solvedState, type Step } from '../core';
+import { buildArrow, buildGuide, buildHighlights, faceletsOfPieces } from './overlay';
 
 describe('overlay', () => {
   it('faceletsOfPieces finds the DF edge at home on a solved cube', () => {
@@ -34,5 +34,17 @@ describe('overlay', () => {
     expect(arrow.position.y).toBeCloseTo(1.75);
     const flipped = buildArrow({ face: 'U', turns: 3 }, 0x9c4631);
     expect(flipped.scale.x * arrow.scale.x).toBeLessThan(0); // mirrored directions
+  });
+
+  it('buildGuide includes the arrow only in full mode', () => {
+    const step: Step = {
+      move: { face: 'U', turns: 1 },
+      reasonKey: 'cross.align',
+      targetPieces: [{ kind: 'edge', piece: 5 }],
+    };
+    const full = buildGuide(step, solvedState(), 'full', 0x9c4631);
+    const targets = buildGuide(step, solvedState(), 'targets', 0x9c4631);
+    expect(full.children.length).toBe(2);    // highlights group + arrow group
+    expect(targets.children.length).toBe(1); // highlights only
   });
 });

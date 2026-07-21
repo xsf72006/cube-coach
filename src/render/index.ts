@@ -1,18 +1,21 @@
 import {
-  AmbientLight, DirectionalLight, Group, PerspectiveCamera, Scene, WebGLRenderer,
+  AmbientLight, DirectionalLight, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene,
+  WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { CubeState, Move, Step } from '../core';
 import { buildCubeMeshes } from './cubeView';
 import { createAnimator } from './animator';
 import { attachPointerInput } from './input';
-import { buildArrow, buildHighlights, faceletsOfPieces } from './overlay';
+import { buildGuide } from './overlay';
 
 export { resolveDrag } from './input';
 
 export interface CubeRenderer {
   setState(state: CubeState): void;
   playMove(move: Move, after: CubeState): void;
+  showGuide(step: Step, state: CubeState, mode: 'full' | 'targets'): void;
+  clearGuide(): void;
   showHint(step: Step, state: CubeState): void;
   clearHint(): void;
   isBusy(): boolean;
@@ -44,7 +47,9 @@ export function createCubeRenderer(
   controls.maxDistance = 12;
 
   const animator = createAnimator(view);
-  let hintGroup: Group | null = null;
+  let guide: { group: Group; step: Step } | null = null;
+  const fading: { group: Group; started: number }[] = [];
+  const FADE_MS = 180;
 
   const detachInput = attachPointerInput({
     canvas, camera,
@@ -52,6 +57,8 @@ export function createCubeRenderer(
     isBusy: () => animator.isBusy(),
     setOrbitEnabled: (enabled) => { controls.enabled = enabled; },
     onMove: opts.onUserMove,
+    getArrowTargets: () => (guide ? [guide.group] : []),
+    onArrowTap: () => { if (guide) opts.onUserMove(guide.step.move); },
   });
 
   function resize(): void {
@@ -71,26 +78,54 @@ export function createCubeRenderer(
     animator.tick(now - last);
     last = now;
     controls.update();
+
+    const now2 = performance.now();
+    for (let i = fading.length - 1; i >= 0; i--) {
+      const f = fading[i];
+      const t = (now2 - f.started) / FADE_MS;
+      if (t >= 1) { scene.remove(f.group); fading.splice(i, 1); continue; }
+      f.group.traverse((obj) => {
+        const mesh = obj as Mesh;
+        const mat = mesh.material as MeshBasicMaterial | undefined;
+        if (mat && typeof mat.opacity === 'number') {
+          mat.opacity = ((mesh.userData.baseOpacity as number | undefined) ?? 1) * (1 - t);
+        }
+      });
+    }
+
     renderer.render(scene, camera);
     raf = requestAnimationFrame(loop);
   };
   raf = requestAnimationFrame(loop);
 
-  function clearHint(): void {
-    if (hintGroup) { scene.remove(hintGroup); hintGroup = null; }
+  function clearGuide(): void {
+    if (!guide) return;
+    guide.group.traverse((obj) => {
+      const mesh = obj as Mesh;
+      const mat = mesh.material as MeshBasicMaterial | undefined;
+      if (mat && typeof mat.opacity === 'number') {
+        mat.transparent = true;
+        mesh.userData.baseOpacity = mat.opacity;
+      }
+    });
+    fading.push({ group: guide.group, started: performance.now() });
+    guide = null;
+  }
+
+  function showGuide(step: Step, state: CubeState, mode: 'full' | 'targets'): void {
+    clearGuide();
+    const group = buildGuide(step, state, mode, opts.accentHex);
+    scene.add(group);
+    guide = { group, step };
   }
 
   return {
-    setState: (state) => { animator.clear(); view.snap(); view.paint(state); },
+    setState: (state) => { clearGuide(); animator.clear(); view.snap(); view.paint(state); },
     playMove: (move, after) => animator.enqueue(move, after),
-    showHint: (step, state) => {
-      clearHint();
-      hintGroup = new Group();
-      hintGroup.add(buildHighlights(faceletsOfPieces(state, step.targetPieces), opts.accentHex));
-      hintGroup.add(buildArrow(step.move, opts.accentHex));
-      scene.add(hintGroup);
-    },
-    clearHint,
+    showGuide,
+    clearGuide,
+    showHint: (step, state) => showGuide(step, state, 'full'),
+    clearHint: clearGuide,
     isBusy: () => animator.isBusy(),
     dispose: () => {
       cancelAnimationFrame(raf);
