@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { applyMove, invertMoves, scramble, solvedState, statesEqual } from '../core';
+import { applyMove, invertMoves, isSolved, scramble, solvedState, statesEqual, type Move } from '../core';
 import { mulberry32 } from '../core/testing/seededRng';
 import { createAppStore, personalBest, type AppDeps } from './store';
 
@@ -97,5 +97,103 @@ describe('app store', () => {
     expect(store.getState().phase).toBe('solved');
     expect(store.getState().history.length).toBe(1);
     expect(store.getState().history[0].hints).toBeGreaterThan(0);
+  });
+});
+
+describe('tutorial machine', () => {
+  function tutorialStore() {
+    const d = fakeDeps(11);
+    const store = createAppStore(d);
+    store.getState().setMode('tutorial');
+    return { store, d };
+  }
+  /** Drive the current stage to completion by following the plan. */
+  function followPlan(store: ReturnType<typeof createAppStore>, bound = 300): number {
+    let moves = 0;
+    while (store.getState().tutorial.phase === 'working' && moves < bound) {
+      const t = store.getState().tutorial;
+      const step = t.plan[t.planIndex];
+      expect(step, 'plan exhausted while working').toBeDefined();
+      store.getState().applyUserMove(step!.move);
+      moves++;
+    }
+    return moves;
+  }
+
+  it('begin at stage 0 on a solved cube scrambles without touching timer or history', () => {
+    const { store } = tutorialStore();
+    store.getState().beginStage();
+    const s = store.getState();
+    expect(s.tutorial.phase).toBe('working');
+    expect(s.tutorial.plan.length).toBeGreaterThan(0);
+    expect(s.history.length).toBe(0);
+    expect(s.startedAt).toBeNull();
+    expect(s.phase).toBe('idle');
+  });
+
+  it('following the plan completes stage 1 cleanly and records the level', () => {
+    const { store } = tutorialStore();
+    store.getState().beginStage();
+    followPlan(store);
+    const t = store.getState().tutorial;
+    expect(t.phase).toBe('stageDone');
+    expect(t.completed[0]).toBe('guided');
+    expect(t.deviations).toBe(0);
+  });
+
+  it('a wrong move recomputes guidance and counts a deviation; undo restores', () => {
+    const { store } = tutorialStore();
+    store.getState().beginStage();
+    const before = store.getState().cube;
+    const expected = store.getState().tutorial.plan[0].move;
+    const wrong: Move = { face: expected.face === 'U' ? 'D' : 'U', turns: 1 };
+    store.getState().applyUserMove(wrong);
+    expect(store.getState().tutorial.deviations).toBe(1);
+    store.getState().undoMove();
+    expect(statesEqual(store.getState().cube, before)).toBe(true);
+    expect(store.getState().tutorial.prevCube).toBeNull();
+  });
+
+  it('breaking an earlier stage flips guidance into repair mode', () => {
+    const { store } = tutorialStore();
+    store.getState().beginStage();
+    followPlan(store);               // stage 0 done
+    store.getState().nextStage();
+    store.getState().beginStage();   // stage 1 working
+    store.getState().applyUserMove({ face: 'D', turns: 1 }); // breaks the white cross
+    const t = store.getState().tutorial;
+    expect(t.repairing).toBe(true);
+    expect(t.plan[0].reasonKey.startsWith('cross.')).toBe(true);
+  });
+
+  it('walks all seven stages to a fully solved cube', () => {
+    const { store } = tutorialStore();
+    let total = 0;
+    for (let stage = 0; stage < 7; stage++) {
+      store.getState().beginStage();
+      total += followPlan(store, 600);
+      if (stage < 6) store.getState().nextStage();
+    }
+    expect(store.getState().tutorial.phase).toBe('solvedAll');
+    expect(isSolved(store.getState().cube)).toBe(true);
+    expect(total).toBeGreaterThan(20);
+  });
+
+  it('persists tutorial progress and language; rejects a garbage phase blob', () => {
+    const d = fakeDeps(12);
+    const store = createAppStore(d);
+    store.getState().setLang('zh');
+    store.getState().setMode('tutorial');
+    store.getState().beginStage();
+    store.getState().setLevel(0, 'goal');
+    const restored = createAppStore(d).getState();
+    expect(restored.lang).toBe('zh');
+    expect(restored.mode).toBe('tutorial');
+    expect(restored.tutorial.levels[0]).toBe('goal');
+    expect(restored.tutorial.phase).toBe('intro'); // plan is never persisted
+
+    d.storage.setItem('cube-coach:v1', JSON.stringify({ cube: { cp: [0] }, phase: 'exploded' }));
+    const fresh = createAppStore(d).getState();
+    expect(fresh.phase).toBe('idle'); // sanitize rejected the blob wholesale
   });
 });
