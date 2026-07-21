@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { CubeCanvas } from './CubeCanvas';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -16,11 +16,16 @@ describe('CubeCanvas fallbacks', () => {
   });
 
   it('ErrorBoundary catches a crashing child and shows the fallback', () => {
-    render(
-      <ErrorBoundary fallback={<p>crashed-fallback</p>}>
-        <Bomb />
-      </ErrorBoundary>,
-    );
-    expect(screen.getByText('crashed-fallback')).toBeTruthy();
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      render(
+        <ErrorBoundary fallback={<p>crashed-fallback</p>}>
+          <Bomb />
+        </ErrorBoundary>,
+      );
+      expect(screen.getByText('crashed-fallback')).toBeTruthy();
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
