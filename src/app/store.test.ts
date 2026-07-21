@@ -247,7 +247,7 @@ describe('tutorial machine', () => {
     expect(t1.recap).toBeNull();
   });
 
-  it('a deviation or an undo clears the recap', () => {
+  it('a deviation clears the recap', () => {
     const store = createAppStore(deps);
     store.getState().setMode('tutorial');
     store.setState({ cube: applyMoves(solvedState(), alg('F2 R2')) });
@@ -257,16 +257,17 @@ describe('tutorial machine', () => {
     store.getState().applyUserMove({ face: 'U', turns: 1 }); // off-plan
     expect(store.getState().tutorial.recap).toBeNull();
     expect(store.getState().tutorial.deviations).toBe(1);
-    // land a piece again, then undo — recap must clear
-    const t = store.getState().tutorial;
-    for (let i = 0; i < 30 && store.getState().tutorial.recap === null
-         && store.getState().tutorial.phase === 'working'; i++) {
-      const cur = store.getState().tutorial;
-      store.getState().applyUserMove(cur.plan[cur.planIndex].move);
-    }
-    if (store.getState().tutorial.recap !== null) {
-      store.getState().undoMove();
-      expect(store.getState().tutorial.recap).toBeNull();
-    }
+  });
+
+  it('an undo clears the recap', () => {
+    const store = createAppStore(deps);
+    store.getState().setMode('tutorial');
+    store.setState({ cube: applyMoves(solvedState(), alg('F2 R2')) });
+    store.getState().beginStage();
+    store.getState().applyUserMove(store.getState().tutorial.plan[0].move);
+    expect(store.getState().tutorial.recap).toBe('cross.petal');
+    store.getState().undoMove();
+    expect(store.getState().tutorial.recap).toBeNull();
+    expect(store.getState().tutorial.phase).toBe('working');
   });
 });
