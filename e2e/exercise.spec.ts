@@ -2,7 +2,11 @@ import { expect, test } from '@playwright/test';
 
 declare global {
   interface Window {
-    __cubeTest?: { scramble(): void; solveNow(): void; phase(): string };
+    __cubeTest?: {
+      scramble(): void; solveNow(): void; phase(): string;
+      setMode(m: string): void; beginStage(): void;
+      applyExpected(): boolean; tutorialPhase(): string;
+    };
   }
 }
 
