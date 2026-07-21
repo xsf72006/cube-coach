@@ -1,6 +1,7 @@
 import { REASONS, fmt, useLang, useT } from '../i18n';
-import { STAGE_CONTENT, STAGE_ORDER } from '../curriculum';
+import { CASE_CONTENT, STAGE_CONTENT, STAGE_ORDER } from '../curriculum';
 import { LEVEL_UP, useAppStore, type AssistLevel } from '../store';
+import { CASE_RECIPES } from '../../core';
 
 const LEVEL_KEYS = {
   guided: 'tutorial.level.guided',
@@ -64,7 +65,16 @@ export function TutorialPanel() {
           {tut.repairing && <p className="notice-warning">● {t('tutorial.repairNote')}</p>}
           {level === 'guided' && step && (
             <>
-              <p className="instruction">{REASONS[lang][step.reasonKey]}</p>
+              {tut.recap && <p className="recap">✓ {CASE_CONTENT[lang][tut.recap].recap}</p>}
+              <p className="situation">{CASE_CONTENT[lang][step.caseKey].situation}</p>
+              <ol className="recipe">
+                {CASE_RECIPES[step.caseKey].map((rk, i) => (
+                  <li key={rk} className={`recipe-step${rk === step.reasonKey ? ' current' : ''}`}>
+                    <span className="recipe-num">{i + 1}</span>
+                    <span>{REASONS[lang][rk]}</span>
+                  </li>
+                ))}
+              </ol>
               <p className="instruction-sub">{t('tutorial.turnAsShown')}</p>
             </>
           )}

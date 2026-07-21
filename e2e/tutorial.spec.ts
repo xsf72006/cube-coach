@@ -21,7 +21,8 @@ test('tutorial stage 1 walkthrough and language toggle', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'The white cross' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Begin' }).click();
-  await expect(page.locator('.instruction')).toBeVisible();
+  await expect(page.locator('.situation')).toBeVisible();
+  await expect(page.locator('.recipe .recipe-step.current')).toHaveCount(1);
 
   await expect.poll(async () => {
     return page.evaluate(() => {

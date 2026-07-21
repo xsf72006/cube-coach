@@ -21,14 +21,17 @@ describe('tutorial mode', () => {
     expect(document.querySelectorAll('.stage-row').length).toBe(7);
   });
 
-  it('Begin starts guided work and shows a plain-language instruction', () => {
+  it('Begin starts guided work with a situation card and its recipe', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Tutorial' }));
     fireEvent.click(screen.getByRole('button', { name: 'Begin' }));
     expect(useAppStore.getState().tutorial.phase).toBe('working');
-    const instruction = document.querySelector('.instruction')!;
-    expect(instruction.textContent!.length).toBeGreaterThan(5);
-    expect(instruction.textContent).not.toMatch(/\b[UDFBRL]['2]?\b/);
+    const situation = document.querySelector('.situation')!;
+    expect(situation.textContent!.length).toBeGreaterThan(10);
+    expect(situation.textContent).not.toMatch(/\b[UDFBRL]['2]?\b/);
+    const steps = document.querySelectorAll('.recipe .recipe-step');
+    expect(steps.length).toBeGreaterThan(0);
+    expect(document.querySelectorAll('.recipe .recipe-step.current').length).toBe(1);
   });
 
   it('the level selector changes the stage assist level', () => {
