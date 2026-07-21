@@ -102,7 +102,7 @@ export const CASE_CONTENT: Record<Lang, Record<CaseKey, CaseContent>> = {
       recap: 'Wrong in the bottom? Straight up to the top. Fix pieces where there is room.',
     },
     'cross.inMiddle': {
-      situation: 'This white edge is stuck in the middle layer. The short lift brings it up to the top with white facing up — and puts everything else back exactly as it was.',
+      situation: 'This white edge is stuck in the middle layer. The short lift brings it up to the top with white facing up — and leaves the cross you have built untouched.',
       recap: 'Middle-layer edges get lifted out to the top, then handled like any petal.',
     },
     'corner.stuckBottom': {
@@ -184,7 +184,7 @@ export const CASE_CONTENT: Record<Lang, Record<CaseKey, CaseContent>> = {
       recap: '底層擺錯的，先送上頂層。有空間才好辦事。',
     },
     'cross.inMiddle': {
-      situation: '這顆白色邊塊卡在中層。用短短幾步把它抽上頂層，白色會朝上 — 其他部分則原封不動。',
+      situation: '這顆白色邊塊卡在中層。用短短幾步把它抽上頂層，白色會朝上 — 已砌好的十字則不會受影響。',
       recap: '卡在中層的邊塊先抽上頂層，之後照花瓣的方法處理。',
     },
     'corner.stuckBottom': {
