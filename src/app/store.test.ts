@@ -98,6 +98,21 @@ describe('app store', () => {
     expect(store.getState().history.length).toBe(1);
     expect(store.getState().history[0].hints).toBeGreaterThan(0);
   });
+
+  it('switching to tutorial mid-solve pauses exercise timing', () => {
+    const store = createAppStore(deps);
+    store.getState().newScramble();
+    const moves = invertMoves(scramble(mulberry32(7)));
+    store.getState().applyUserMove(moves[0]);
+    expect(store.getState().phase).toBe('solving');
+    const historyBefore = store.getState().history;
+
+    store.getState().setMode('tutorial');
+    const s = store.getState();
+    expect(s.phase).toBe('scrambled');
+    expect(s.startedAt).toBeNull();
+    expect(s.history).toBe(historyBefore);
+  });
 });
 
 describe('tutorial machine', () => {

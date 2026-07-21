@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { applyMove } from '../../core';
 import { createCubeRenderer, webglSupported, type CubeRenderer } from '../../render';
 import { useT } from '../i18n';
-import { useAppStore } from '../store';
+import { useAppStore, type AppState } from '../store';
 
 function accentFromCss(): number {
   const raw = getComputedStyle(document.documentElement)
@@ -27,12 +27,26 @@ export function CubeCanvas({ probe = webglSupported }: { probe?: () => boolean }
     });
     renderer.setState(useAppStore.getState().cube);
 
+    const applyGuide = (s: AppState) => {
+      if (s.mode === 'tutorial') {
+        const t = s.tutorial;
+        const step = t.phase === 'working' ? t.plan[t.planIndex] : undefined;
+        const level = t.levels[t.stage];
+        if (step && level !== 'solo') {
+          renderer.showGuide(step, s.cube, level === 'guided' || t.reveal ? 'full' : 'targets');
+        } else {
+          renderer.clearGuide();
+        }
+      } else if (s.hint) {
+        renderer.showGuide(s.hint, s.cube, 'full');
+      } else {
+        renderer.clearGuide();
+      }
+    };
+    applyGuide(useAppStore.getState());
     const unsubscribe = useAppStore.subscribe((s, prev) => {
       if (s.version !== prev.version) renderer.setState(s.cube);
-      if (s.hint !== prev.hint) {
-        if (s.hint) renderer.showHint(s.hint, s.cube);
-        else renderer.clearHint();
-      }
+      applyGuide(s);
     });
     return () => { unsubscribe(); renderer.dispose(); };
   }, [supported]);

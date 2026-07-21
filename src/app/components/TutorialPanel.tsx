@@ -1,0 +1,110 @@
+import { REASONS, fmt, useLang, useT } from '../i18n';
+import { STAGE_CONTENT, STAGE_ORDER } from '../curriculum';
+import { LEVEL_UP, useAppStore, type AssistLevel } from '../store';
+
+const LEVEL_KEYS = {
+  guided: 'tutorial.level.guided',
+  goal: 'tutorial.level.goal',
+  solo: 'tutorial.level.solo',
+} as const;
+
+export function TutorialPanel() {
+  const t = useT();
+  const lang = useLang();
+  const tut = useAppStore((s) => s.tutorial);
+  const beginStage = useAppStore((s) => s.beginStage);
+  const nextStage = useAppStore((s) => s.nextStage);
+  const restartTutorial = useAppStore((s) => s.restartTutorial);
+  const setLevel = useAppStore((s) => s.setLevel);
+  const undoMove = useAppStore((s) => s.undoMove);
+  const revealStep = useAppStore((s) => s.revealStep);
+
+  const key = STAGE_ORDER[tut.stage];
+  const content = STAGE_CONTENT[lang][key];
+  const level = tut.levels[tut.stage];
+  const step = tut.plan[tut.planIndex];
+
+  return (
+    <aside className="panel">
+      <p className="eyebrow">{t('tutorial.eyebrow')}</p>
+      <ol className="stage-list">
+        {STAGE_ORDER.map((k, i) => (
+          <li key={k} className={`stage-row${i === tut.stage ? ' active' : ''}`}>
+            <span className="stage-num">{i + 1}</span>
+            <span>{STAGE_CONTENT[lang][k].name}</span>
+            {tut.completed[i] && <span className="stage-tick">✓ {t(LEVEL_KEYS[tut.completed[i]!])}</span>}
+          </li>
+        ))}
+      </ol>
+
+      {tut.phase === 'intro' && (
+        <section className="card">
+          <p className="eyebrow">{fmt(t('tutorial.stageOf'), { n: tut.stage + 1 })}</p>
+          <h2 className="stage-name">{content.name}</h2>
+          <p className="stage-intro">{content.intro}</p>
+          <p className="stage-goal">
+            <span className="goal-label">{t('tutorial.goalLabel')}</span> {content.goal}
+          </p>
+          <div className="level-group" role="group">
+            {(['guided', 'goal', 'solo'] as AssistLevel[]).map((l) => (
+              <button key={l}
+                className={`level-btn${level === l ? ' active' : ''}`}
+                onClick={() => setLevel(tut.stage, l)}>
+                {t(LEVEL_KEYS[l])}
+              </button>
+            ))}
+          </div>
+          <button className="btn-primary" onClick={beginStage}>{t('btn.begin')}</button>
+        </section>
+      )}
+
+      {tut.phase === 'working' && (
+        <section className="card">
+          <p className="eyebrow">{fmt(t('tutorial.stageOf'), { n: tut.stage + 1 })} · {content.name}</p>
+          {tut.repairing && <p className="notice-warning">● {t('tutorial.repairNote')}</p>}
+          {level === 'guided' && step && (
+            <>
+              <p className="instruction">{REASONS[lang][step.reasonKey]}</p>
+              <p className="instruction-sub">{t('tutorial.turnAsShown')}</p>
+            </>
+          )}
+          {level === 'goal' && (
+            <>
+              <p className="instruction">{tut.reveal && step ? REASONS[lang][step.reasonKey] : t('tutorial.goalOnly').replace('{showMe}', '')}</p>
+              {!tut.reveal && (
+                <button className="btn-hint" onClick={revealStep}>{t('btn.showMe')}</button>
+              )}
+            </>
+          )}
+          {level === 'solo' && (
+            <p className="instruction">
+              <span className="goal-label">{t('tutorial.goalLabel')}</span> {content.goal}
+            </p>
+          )}
+          <button className="btn-secondary" onClick={undoMove} disabled={!tut.prevCube}>
+            {t('btn.undo')}
+          </button>
+        </section>
+      )}
+
+      {tut.phase === 'stageDone' && (
+        <section className="card">
+          <p className="status status-solved">{t('tutorial.stageDone')}</p>
+          {tut.deviations === 0 && LEVEL_UP[level] && (
+            <p className="stage-intro">
+              {fmt(t('tutorial.cleanSuggest'), { level: t(LEVEL_KEYS[LEVEL_UP[level]!]) })}
+            </p>
+          )}
+          <button className="btn-primary" onClick={nextStage}>{t('btn.continue')}</button>
+        </section>
+      )}
+
+      {tut.phase === 'solvedAll' && (
+        <section className="card">
+          <p className="status status-solved">{t('tutorial.allSolved')}</p>
+          <button className="btn-primary" onClick={restartTutorial}>{t('btn.scrambleAgain')}</button>
+        </section>
+      )}
+    </aside>
+  );
+}

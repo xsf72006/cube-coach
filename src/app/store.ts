@@ -234,7 +234,12 @@ export function createAppStore(deps: AppDeps) {
     },
 
     setLang: (lang) => set({ lang }),
-    setMode: (mode) => set({ mode, hint: null }),
+    setMode: (mode) => set((s) => ({
+      mode, hint: null,
+      ...(mode === 'tutorial' && s.phase === 'solving'
+        ? { phase: 'scrambled' as Phase, startedAt: null }
+        : {}),
+    })),
 
     tutorialScramble() {
       session = hintSession();

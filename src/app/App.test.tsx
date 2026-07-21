@@ -14,7 +14,7 @@ describe('App', () => {
     expect(screen.getByText('Cube Coach')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Scramble' })).toBeTruthy();
     expect(screen.getByTestId('canvas-mock')).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Tutorial/ })).toHaveProperty('disabled', true);
+    expect(screen.getByRole('button', { name: 'Tutorial' })).toHaveProperty('disabled', false);
   });
 
   it('scramble moves the status to awaiting-first-turn and enables Hint', () => {
