@@ -27,14 +27,14 @@ export function middleEdges(start: CubeState): StageResult {
       if (slot >= 8) {
         // Wrong or flipped in the E slice: eject via that slot's own insert.
         const face = edgeColor[slot][0]; // the slot's F/B face
-        push(ctx, alg(INSERT[`${slot}:${face}`]), 'middle.eject', target);
+        push(ctx, alg(INSERT[`${slot}:${face}`]), 'middle.eject', 'middle.stuck', target);
         continue;
       }
       // In the U layer. eo=0 -> first color faces U, so side sticker is c2.
       const [c1, c2] = edgeColor[piece];
       const sideColor = eo === 0 ? c2 : c1;
-      push(ctx, uTurns(slot, FACE_TO_USLOT[sideColor]!), 'middle.align', target);
-      push(ctx, alg(INSERT[`${piece}:${sideColor}`]), 'middle.insert', target);
+      push(ctx, uTurns(slot, FACE_TO_USLOT[sideColor]!), 'middle.align', 'middle.onTop', target);
+      push(ctx, alg(INSERT[`${piece}:${sideColor}`]), 'middle.insert', 'middle.onTop', target);
     }
   }
   return { steps: ctx.steps, state: ctx.state };

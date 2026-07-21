@@ -40,6 +40,7 @@ describe('overlay', () => {
     const step: Step = {
       move: { face: 'U', turns: 1 },
       reasonKey: 'cross.align',
+      caseKey: 'cross.petal',
       targetPieces: [{ kind: 'edge', piece: 5 }],
     };
     const full = buildGuide(step, solvedState(), 'full', 0x9c4631);
@@ -52,6 +53,7 @@ describe('overlay', () => {
     const step: Step = {
       move: { face: 'U', turns: 1 },
       reasonKey: 'cross.align',
+      caseKey: 'cross.petal',
       targetPieces: [{ kind: 'edge', piece: 5 }],
     };
     const full = buildGuide(step, solvedState(), 'full', 0x9c4631);
@@ -69,6 +71,7 @@ describe('overlay', () => {
     const step: Step = {
       move: { face: 'U', turns: 1 },
       reasonKey: 'cross.align',
+      caseKey: 'cross.petal',
       targetPieces: [{ kind: 'edge', piece: 5 }],
     };
     const moved = applyMoves(solvedState(), alg('F')); // F sends DF (piece 5) -> FL slot (9)

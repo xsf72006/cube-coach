@@ -1,4 +1,4 @@
-import type { CubeState, PieceRef } from '../types';
+import type { CaseKey, CubeState, PieceRef } from '../types';
 import { alg } from '../moves';
 import { newCtx, push } from './steps';
 import type { StageResult } from './whiteCross';
@@ -20,7 +20,8 @@ export function yellowCornersPos(start: CubeState): StageResult {
     const fixed = [0, 1, 2, 3].filter((s) => ctx.state.cp[s] === s);
     if (fixed.length === 4) break;
     const anchor = fixed.length === 1 ? fixed[0] : 0;
-    push(ctx, alg(CYCLE[anchor]), 'yellowCorners.cycle', target);
+    const caseKey: CaseKey = fixed.length === 1 ? 'yellowCorners.oneHome' : 'yellowCorners.noneHome';
+    push(ctx, alg(CYCLE[anchor]), 'yellowCorners.cycle', caseKey, target);
   }
   return { steps: ctx.steps, state: ctx.state };
 }

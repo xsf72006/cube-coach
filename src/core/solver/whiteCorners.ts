@@ -18,11 +18,11 @@ export function whiteCorners(start: CubeState): StageResult {
       const { slot, co } = findCorner(ctx.state, piece);
       if (slot === piece && co === 0) break; // solved
       if (slot >= 4) {
-        push(ctx, alg(KICK[slot]), 'corner.free', target);
+        push(ctx, alg(KICK[slot]), 'corner.free', 'corner.stuckBottom', target);
         continue;
       }
-      if (slot !== piece - 4) push(ctx, uTurns(slot, piece - 4), 'corner.align', target);
-      push(ctx, alg(SEXY[piece]), 'corner.insert', target);
+      if (slot !== piece - 4) push(ctx, uTurns(slot, piece - 4), 'corner.align', 'corner.parkedTop', target);
+      push(ctx, alg(SEXY[piece]), 'corner.insert', 'corner.parkedTop', target);
     }
   }
   return { steps: ctx.steps, state: ctx.state };

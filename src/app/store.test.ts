@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { applyMove, invertMoves, isSolved, scramble, solvedState, statesEqual, type Move } from '../core';
+import {
+  alg, applyMove, applyMoves, invertMoves, isSolved, scramble, solvedState, statesEqual, type Move,
+} from '../core';
 import { mulberry32 } from '../core/testing/seededRng';
 import { createAppStore, personalBest, type AppDeps } from './store';
 
@@ -116,6 +118,9 @@ describe('app store', () => {
 });
 
 describe('tutorial machine', () => {
+  let deps: ReturnType<typeof fakeDeps>;
+  beforeEach(() => { deps = fakeDeps(); });
+
   function tutorialStore() {
     const d = fakeDeps(11);
     const store = createAppStore(d);
@@ -223,5 +228,46 @@ describe('tutorial machine', () => {
     d.storage.setItem('cube-coach:v1', JSON.stringify({ cube: { cp: [0] }, phase: 'exploded' }));
     const fresh = createAppStore(d).getState();
     expect(fresh.phase).toBe('idle'); // sanitize rejected the blob wholesale
+  });
+
+  it('sets a recap when a piece lands home and clears it at stage completion', () => {
+    const store = createAppStore(deps);
+    store.getState().setMode('tutorial');
+    store.setState({ cube: applyMoves(solvedState(), alg('F2 R2')) });
+    store.getState().beginStage();
+    const t0 = store.getState().tutorial;
+    expect(t0.phase).toBe('working');
+    expect(t0.recap).toBeNull();
+    expect(t0.plan.length).toBe(2); // two petals, both already aligned: drop, drop
+    store.getState().applyUserMove(t0.plan[0].move); // first edge lands home
+    expect(store.getState().tutorial.recap).toBe('cross.petal');
+    store.getState().applyUserMove(store.getState().tutorial.plan[1].move); // stage done
+    const t1 = store.getState().tutorial;
+    expect(t1.phase).toBe('stageDone');
+    expect(t1.recap).toBeNull();
+  });
+
+  it('a deviation clears the recap', () => {
+    const store = createAppStore(deps);
+    store.getState().setMode('tutorial');
+    store.setState({ cube: applyMoves(solvedState(), alg('F2 R2')) });
+    store.getState().beginStage();
+    store.getState().applyUserMove(store.getState().tutorial.plan[0].move);
+    expect(store.getState().tutorial.recap).toBe('cross.petal');
+    store.getState().applyUserMove({ face: 'U', turns: 1 }); // off-plan
+    expect(store.getState().tutorial.recap).toBeNull();
+    expect(store.getState().tutorial.deviations).toBe(1);
+  });
+
+  it('an undo clears the recap', () => {
+    const store = createAppStore(deps);
+    store.getState().setMode('tutorial');
+    store.setState({ cube: applyMoves(solvedState(), alg('F2 R2')) });
+    store.getState().beginStage();
+    store.getState().applyUserMove(store.getState().tutorial.plan[0].move);
+    expect(store.getState().tutorial.recap).toBe('cross.petal');
+    store.getState().undoMove();
+    expect(store.getState().tutorial.recap).toBeNull();
+    expect(store.getState().tutorial.phase).toBe('working');
   });
 });
