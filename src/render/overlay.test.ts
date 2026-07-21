@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Group, Mesh } from 'three';
 import { alg, applyMoves, edgeFacelet, solvedState, type Step } from '../core';
-import { buildArrow, buildGuide, buildHighlights, faceletsOfPieces } from './overlay';
+import { buildArrow, buildGuide, buildHighlights, destinationFacelets, faceletsOfPieces } from './overlay';
 
 describe('overlay', () => {
   it('faceletsOfPieces finds the DF edge at home on a solved cube', () => {
@@ -45,6 +45,34 @@ describe('overlay', () => {
     const full = buildGuide(step, solvedState(), 'full', 0x9c4631);
     const targets = buildGuide(step, solvedState(), 'targets', 0x9c4631);
     expect(full.children.length).toBe(2);    // highlights group + arrow group
-    expect(targets.children.length).toBe(1); // highlights only
+    expect(targets.children.length).toBe(1); // highlights only (piece already at home, no destination gap)
+  });
+
+  it('buildGuide tags the arrow subgroup so targets-mode has no tappable arrow', () => {
+    const step: Step = {
+      move: { face: 'U', turns: 1 },
+      reasonKey: 'cross.align',
+      targetPieces: [{ kind: 'edge', piece: 5 }],
+    };
+    const full = buildGuide(step, solvedState(), 'full', 0x9c4631);
+    const arrow = full.children.find((c) => c.userData.isArrow);
+    expect(arrow).toBeDefined();
+    const targets = buildGuide(step, solvedState(), 'targets', 0x9c4631);
+    expect(targets.children.some((c) => c.userData.isArrow)).toBe(false);
+  });
+
+  it('destinationFacelets returns a piece\'s home-slot facelets', () => {
+    expect(destinationFacelets([{ kind: 'edge', piece: 5 }])).toEqual([...edgeFacelet[5]]);
+  });
+
+  it('targets mode adds a dim destination highlight when the piece is away from home', () => {
+    const step: Step = {
+      move: { face: 'U', turns: 1 },
+      reasonKey: 'cross.align',
+      targetPieces: [{ kind: 'edge', piece: 5 }],
+    };
+    const moved = applyMoves(solvedState(), alg('F')); // F sends DF (piece 5) -> FL slot (9)
+    const targets = buildGuide(step, moved, 'targets', 0x9c4631);
+    expect(targets.children.length).toBe(2); // current-position highlights + destination highlights
   });
 });

@@ -102,7 +102,7 @@ export function TutorialPanel() {
       {tut.phase === 'solvedAll' && (
         <section className="card">
           <p className="status status-solved">{t('tutorial.allSolved')}</p>
-          <button className="btn-primary" onClick={restartTutorial}>{t('btn.scrambleAgain')}</button>
+          <button className="btn-primary" onClick={restartTutorial}>{t('btn.startOver')}</button>
         </section>
       )}
     </aside>

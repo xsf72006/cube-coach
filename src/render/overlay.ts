@@ -14,19 +14,25 @@ export function faceletsOfPieces(state: CubeState, refs: PieceRef[]): number[] {
   );
 }
 
-export function buildHighlights(facelets: number[], accentHex: number): Group {
+export function buildHighlights(facelets: number[], accentHex: number, opacity = 0.45): Group {
   const group = new Group();
   for (const i of facelets) {
     const { cubie, normal } = FACELET_INFO[i];
     const quad = new Mesh(
       new PlaneGeometry(0.86, 0.86),
-      new MeshBasicMaterial({ color: accentHex, transparent: true, opacity: 0.45 }),
+      new MeshBasicMaterial({ color: accentHex, transparent: true, opacity }),
     );
     quad.position.set(...cubie).addScaledVector(new Vector3(...normal), 0.51);
     quad.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), new Vector3(...normal));
     group.add(quad);
   }
   return group;
+}
+
+/** destinationFacelets: a piece's home-slot facelets — piece id === its solved slot. */
+export function destinationFacelets(refs: PieceRef[]): number[] {
+  return refs.flatMap((ref) =>
+    ref.kind === 'edge' ? [...edgeFacelet[ref.piece]] : [...cornerFacelet[ref.piece]]);
 }
 
 export function buildArrow(move: Move, accentHex: number): Group {
@@ -53,7 +59,15 @@ export function buildGuide(
   step: Step, state: CubeState, mode: 'full' | 'targets', accentHex: number,
 ): Group {
   const group = new Group();
-  group.add(buildHighlights(faceletsOfPieces(state, step.targetPieces), accentHex));
-  if (mode === 'full') group.add(buildArrow(step.move, accentHex));
+  const current = faceletsOfPieces(state, step.targetPieces);
+  group.add(buildHighlights(current, accentHex));
+  if (mode === 'full') {
+    const arrow = buildArrow(step.move, accentHex);
+    arrow.userData.isArrow = true;
+    group.add(arrow);
+  } else {
+    const destinations = destinationFacelets(step.targetPieces).filter((f) => !current.includes(f));
+    if (destinations.length > 0) group.add(buildHighlights(destinations, accentHex, 0.2));
+  }
   return group;
 }

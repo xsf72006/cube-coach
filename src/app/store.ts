@@ -122,7 +122,7 @@ export interface AppState {
   revealStep(): void;
 }
 
-const KEY = 'cube-coach:v1';
+export const STORAGE_KEY = 'cube-coach:v1';
 const HISTORY_LIMIT = 50;
 
 export function personalBest(history: SolveRecord[]): number | null {
@@ -134,7 +134,7 @@ export function createAppStore(deps: AppDeps) {
   let session: HintSession = hintSession();
 
   let rawSaved: string | null = null;
-  try { rawSaved = deps.storage.getItem(KEY); } catch { /* storage unavailable/broken */ }
+  try { rawSaved = deps.storage.getItem(STORAGE_KEY); } catch { /* storage unavailable/broken */ }
   const saved = sanitize(rawSaved);
 
   const store = create<AppState>()((set, get) => ({
@@ -234,12 +234,20 @@ export function createAppStore(deps: AppDeps) {
     },
 
     setLang: (lang) => set({ lang }),
-    setMode: (mode) => set((s) => ({
-      mode, hint: null,
-      ...(mode === 'tutorial' && s.phase === 'solving'
-        ? { phase: 'scrambled' as Phase, startedAt: null }
-        : {}),
-    })),
+    setMode: (mode) => set((s) => {
+      const demote = mode === 'tutorial' && s.phase === 'solving'
+        ? { phase: 'scrambled' as Phase, startedAt: null } : {};
+      if (mode === 'tutorial' && s.tutorial.phase === 'working') {
+        if (STAGES[s.tutorial.stage].goal(s.cube)) {
+          return { mode, hint: null, ...demote,
+            tutorial: { ...s.tutorial, phase: s.tutorial.stage === 6 ? 'solvedAll' as TutorialPhase : 'stageDone' as TutorialPhase,
+              plan: [], planIndex: 0, prevCube: null, reveal: false } };
+        }
+        return { mode, hint: null, ...demote,
+          tutorial: { ...s.tutorial, ...computeGuidance(s.cube, s.tutorial.stage), prevCube: null, reveal: false } };
+      }
+      return { mode, hint: null, ...demote };
+    }),
 
     tutorialScramble() {
       session = hintSession();
@@ -301,7 +309,7 @@ export function createAppStore(deps: AppDeps) {
       history: s.history, lang: s.lang, mode: s.mode,
       tutorialProgress: { stage: s.tutorial.stage, levels: s.tutorial.levels, completed: s.tutorial.completed },
     };
-    try { deps.storage.setItem(KEY, JSON.stringify(p)); } catch { /* quota / private mode */ }
+    try { deps.storage.setItem(STORAGE_KEY, JSON.stringify(p)); } catch { /* quota / private mode */ }
   });
 
   return store;

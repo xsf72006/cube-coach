@@ -11,15 +11,15 @@ export function fmt(s: string, vars: Record<string, string | number>): string {
 export type UiKey =
   | 'tab.exercise' | 'tab.tutorial'
   | 'btn.scramble' | 'btn.hint' | 'btn.undo' | 'btn.begin' | 'btn.continue'
-  | 'btn.showMe' | 'btn.scrambleAgain'
+  | 'btn.showMe' | 'btn.startOver' | 'btn.resetCube'
   | 'status.ready' | 'status.scrambled' | 'status.solving' | 'status.solvedIn' | 'status.hintsSuffix'
   | 'exercise.eyebrow' | 'exercise.recent' | 'exercise.empty' | 'exercise.best' | 'exercise.hintsMark'
   | 'tutorial.eyebrow' | 'tutorial.stageOf' | 'tutorial.goalLabel'
   | 'tutorial.level.guided' | 'tutorial.level.goal' | 'tutorial.level.solo'
   | 'tutorial.turnAsShown' | 'tutorial.goalOnly'
   | 'tutorial.repairNote' | 'tutorial.stageDone' | 'tutorial.cleanSuggest'
-  | 'tutorial.allSolved' | 'tutorial.scrambleFirst'
-  | 'fallback.webgl' | 'fallback.crashed';
+  | 'tutorial.allSolved'
+  | 'fallback.webgl' | 'fallback.crashed' | 'app.title';
 
 export const UI_STRINGS: Record<Lang, Record<UiKey, string>> = {
   en: {
@@ -31,7 +31,8 @@ export const UI_STRINGS: Record<Lang, Record<UiKey, string>> = {
     'btn.begin': 'Begin',
     'btn.continue': 'Continue',
     'btn.showMe': 'Show me',
-    'btn.scrambleAgain': 'Scramble again',
+    'btn.startOver': 'Start over',
+    'btn.resetCube': 'Reset the cube',
     'status.ready': '● Ready — scramble to start',
     'status.scrambled': '● Scrambled — your first turn starts the timer',
     'status.solving': '● Solving…',
@@ -54,9 +55,9 @@ export const UI_STRINGS: Record<Lang, Record<UiKey, string>> = {
     'tutorial.stageDone': '✓ Stage complete',
     'tutorial.cleanSuggest': 'Clean run! Try {level} next time?',
     'tutorial.allSolved': '★ You solved the whole thing. That was you, not the app.',
-    'tutorial.scrambleFirst': 'The cube is solved — scramble to begin this stage.',
     'fallback.webgl': 'This app draws the cube with WebGL, which your browser has turned off or does not support.',
     'fallback.crashed': 'The cube view hit a problem. Reload the page to continue — your progress is saved.',
+    'app.title': 'Cube Coach — 3×3 twisty-puzzle trainer',
   },
   zh: {
     'tab.exercise': '練習',
@@ -67,7 +68,8 @@ export const UI_STRINGS: Record<Lang, Record<UiKey, string>> = {
     'btn.begin': '開始',
     'btn.continue': '繼續',
     'btn.showMe': '示範',
-    'btn.scrambleAgain': '再打亂一次',
+    'btn.startOver': '重新開始',
+    'btn.resetCube': '重設方塊',
     'status.ready': '● 準備好了 — 按「打亂」開始',
     'status.scrambled': '● 已打亂 — 你的第一步會開始計時',
     'status.solving': '● 還原中…',
@@ -90,9 +92,9 @@ export const UI_STRINGS: Record<Lang, Record<UiKey, string>> = {
     'tutorial.stageDone': '✓ 本關完成',
     'tutorial.cleanSuggest': '一次過完成！下次試試「{level}」？',
     'tutorial.allSolved': '★ 整個方塊還原了。是你做到的，不是應用程式。',
-    'tutorial.scrambleFirst': '方塊已還原 — 先打亂才開始這一關。',
     'fallback.webgl': '這個應用程式需要 WebGL 來繪畫方塊，你的瀏覽器已停用或不支援。',
     'fallback.crashed': '方塊畫面出了問題。重新載入頁面即可繼續 — 你的進度已儲存。',
+    'app.title': 'Cube Coach — 3×3 方塊訓練器',
   },
 };
 

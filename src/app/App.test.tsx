@@ -40,6 +40,7 @@ describe('App', () => {
     fireEvent.click(screen.getByRole('button', { name: '中文' }));
     expect(screen.getByRole('button', { name: '打亂' })).toBeTruthy();
     expect(document.documentElement.lang).toBe('zh-Hant');
+    expect(document.title).toContain('方塊');
     fireEvent.click(screen.getByRole('button', { name: 'EN' }));
   });
 });

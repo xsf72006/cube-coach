@@ -181,6 +181,19 @@ describe('tutorial machine', () => {
     expect(t.plan[0].reasonKey.startsWith('cross.')).toBe(true);
   });
 
+  it('re-entering tutorial after a detour through exercise mode recomputes the plan', () => {
+    const { store } = tutorialStore();
+    store.getState().beginStage();
+    store.getState().setMode('exercise');
+    store.getState().newScramble(); // changes the cube out from under the stale plan
+    store.getState().setMode('tutorial');
+    const t = store.getState().tutorial;
+    expect(t.phase).toBe('working');
+    expect(t.plan.length).toBeGreaterThan(0);
+    store.getState().applyUserMove(t.plan[0].move);
+    expect(store.getState().tutorial.deviations).toBe(0);
+  });
+
   it('walks all seven stages to a fully solved cube', () => {
     const { store } = tutorialStore();
     let total = 0;

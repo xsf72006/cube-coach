@@ -56,7 +56,7 @@ export function createCubeRenderer(
   controls.maxDistance = 12;
 
   const animator = createAnimator(view);
-  let guide: { group: Group; step: Step } | null = null;
+  let guide: { group: Group; step: Step; arrow: Group | null } | null = null;
   const fading: { group: Group; started: number }[] = [];
   const FADE_MS = 180;
 
@@ -66,7 +66,7 @@ export function createCubeRenderer(
     isBusy: () => animator.isBusy(),
     setOrbitEnabled: (enabled) => { controls.enabled = enabled; },
     onMove: opts.onUserMove,
-    getArrowTargets: () => (guide ? [guide.group] : []),
+    getArrowTargets: () => (guide?.arrow ? [guide.arrow] : []),
     onArrowTap: () => { if (guide) opts.onUserMove(guide.step.move); },
   });
 
@@ -125,7 +125,8 @@ export function createCubeRenderer(
     clearGuide();
     const group = buildGuide(step, state, mode, opts.accentHex);
     scene.add(group);
-    guide = { group, step };
+    const arrow = group.children.find((c) => c.userData.isArrow) as Group | undefined;
+    guide = { group, step, arrow: arrow ?? null };
   }
 
   return {

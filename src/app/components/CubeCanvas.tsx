@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { applyMove } from '../../core';
+import { applyMove, type CubeState, type Step } from '../../core';
 import { createCubeRenderer, webglSupported, type CubeRenderer } from '../../render';
 import { useT } from '../i18n';
 import { useAppStore, type AppState } from '../store';
@@ -27,21 +27,26 @@ export function CubeCanvas({ probe = webglSupported }: { probe?: () => boolean }
     });
     renderer.setState(useAppStore.getState().cube);
 
+    let lastGuide: { step: Step | null; mode: 'full' | 'targets' | null; cube: CubeState | null } =
+      { step: null, mode: null, cube: null };
     const applyGuide = (s: AppState) => {
+      let step: Step | null = null;
+      let mode: 'full' | 'targets' | null = null;
       if (s.mode === 'tutorial') {
         const t = s.tutorial;
-        const step = t.phase === 'working' ? t.plan[t.planIndex] : undefined;
+        const candidate = t.phase === 'working' ? t.plan[t.planIndex] : undefined;
         const level = t.levels[t.stage];
-        if (step && level !== 'solo') {
-          renderer.showGuide(step, s.cube, level === 'guided' || t.reveal ? 'full' : 'targets');
-        } else {
-          renderer.clearGuide();
+        if (candidate && level !== 'solo') {
+          step = candidate;
+          mode = level === 'guided' || t.reveal ? 'full' : 'targets';
         }
       } else if (s.hint) {
-        renderer.showGuide(s.hint, s.cube, 'full');
-      } else {
-        renderer.clearGuide();
+        step = s.hint; mode = 'full';
       }
+      if (step === lastGuide.step && mode === lastGuide.mode && s.cube === lastGuide.cube) return;
+      lastGuide = { step, mode, cube: s.cube };
+      if (step && mode) renderer.showGuide(step, s.cube, mode);
+      else renderer.clearGuide();
     };
     applyGuide(useAppStore.getState());
     const unsubscribe = useAppStore.subscribe((s, prev) => {
