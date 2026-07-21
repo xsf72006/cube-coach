@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { personalBest, useAppStore } from '../store';
 import { formatDate, formatMs } from '../format';
-import { REASON_TEXT } from '../reasons';
+import { fmt, REASONS, useLang, useT } from '../i18n';
 
 export function ExercisePanel() {
   const phase = useAppStore((s) => s.phase);
@@ -12,6 +12,8 @@ export function ExercisePanel() {
   const newScramble = useAppStore((s) => s.newScramble);
   const requestHint = useAppStore((s) => s.requestHint);
   const tickTimer = useAppStore((s) => s.tickTimer);
+  const t = useT();
+  const lang = useLang();
 
   useEffect(() => {
     if (phase !== 'solving') return;
@@ -24,40 +26,42 @@ export function ExercisePanel() {
 
   return (
     <aside className="panel">
-      <p className="eyebrow">Exercise</p>
+      <p className="eyebrow">{t('exercise.eyebrow')}</p>
       <p className="timer">{formatMs(elapsedMs)}</p>
       <p className={`status status-${phase}`}>
-        {phase === 'idle' && '● Ready — scramble to start'}
-        {phase === 'scrambled' && '● Scrambled — your first turn starts the timer'}
-        {phase === 'solving' && '● Solving…'}
+        {phase === 'idle' && t('status.ready')}
+        {phase === 'scrambled' && t('status.scrambled')}
+        {phase === 'solving' && t('status.solving')}
         {phase === 'solved' &&
-          `✓ Solved in ${formatMs(elapsedMs)}${hintsUsed > 0 ? ` · ${hintsUsed} hints` : ''}`}
+          fmt(t('status.solvedIn'), { time: formatMs(elapsedMs) }) +
+            (hintsUsed > 0 ? fmt(t('status.hintsSuffix'), { n: hintsUsed }) : '')}
       </p>
       <div className="actions">
-        <button className="btn-primary" onClick={newScramble}>Scramble</button>
-        <button className="btn-hint" onClick={requestHint} disabled={!canHint}>Hint</button>
+        <button className="btn-primary" onClick={newScramble}>{t('btn.scramble')}</button>
+        <button className="btn-hint" onClick={requestHint} disabled={!canHint}>{t('btn.hint')}</button>
       </div>
-      {hint && <p className="hint-reason">{REASON_TEXT[hint.reasonKey]}</p>}
+      {hint && <p className="hint-reason">{REASONS[lang][hint.reasonKey]}</p>}
       <section className="history">
-        <p className="eyebrow">Recent solves</p>
+        <p className="eyebrow">{t('exercise.recent')}</p>
         {history.length === 0 ? (
-          <p className="empty">No solves yet.</p>
+          <p className="empty">{t('exercise.empty')}</p>
         ) : (
           <table>
             <tbody>
               {history.slice(0, 8).map((r, i) => (
                 <tr key={`${r.date}-${i}`}>
                   <td className="meta">{formatDate(r.date)}</td>
-                  <td className="meta">{r.hints > 0 ? `● ${r.hints} hints` : ''}</td>
+                  <td className="meta">{r.hints > 0 ? fmt(t('exercise.hintsMark'), { n: r.hints }) : ''}</td>
                   <td className="ms">{formatMs(r.ms)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         )}
-        {pb !== null && (
-          <p className="pb">Best (no hints): <strong>{formatMs(pb)}</strong></p>
-        )}
+        {pb !== null && (() => {
+          const [before, after] = t('exercise.best').split('{time}');
+          return <p className="pb">{before}<strong>{formatMs(pb)}</strong>{after}</p>;
+        })()}
       </section>
     </aside>
   );

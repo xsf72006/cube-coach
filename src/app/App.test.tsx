@@ -34,4 +34,12 @@ describe('App', () => {
     expect(reason.textContent!.length).toBeGreaterThan(5);
     expect(reason.textContent).not.toMatch(/\b[UDFBRL]['2]?\b/); // no notation leaks
   });
+
+  it('language toggle switches UI to Traditional Chinese', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: '中文' }));
+    expect(screen.getByRole('button', { name: '打亂' })).toBeTruthy();
+    expect(document.documentElement.lang).toBe('zh-Hant');
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }));
+  });
 });

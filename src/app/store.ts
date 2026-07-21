@@ -7,6 +7,11 @@ import {
 export interface SolveRecord { ms: number; date: string; hints: number }
 export type Phase = 'idle' | 'scrambled' | 'solving' | 'solved';
 
+export type Lang = 'en' | 'zh';
+export function defaultLang(navLang: string): Lang {
+  return navLang.toLowerCase().startsWith('zh') ? 'zh' : 'en';
+}
+
 export interface AppDeps {
   now(): number;
   random(): number;
@@ -15,6 +20,7 @@ export interface AppDeps {
 
 interface Persisted {
   cube: CubeState; phase: Phase; elapsedMs: number; hintsUsed: number; history: SolveRecord[];
+  lang: Lang;
 }
 
 export interface AppState {
@@ -27,12 +33,14 @@ export interface AppState {
   hint: Step | null;
   /** Bumps when the canvas must repaint wholesale (scramble / restore / devSolve). */
   version: number;
+  lang: Lang;
   newScramble(): void;
   applyUserMove(move: Move): void;
   requestHint(): void;
   clearHint(): void;
   tickTimer(): void;
   devSolveInstant(): void;
+  setLang(lang: Lang): void;
 }
 
 const KEY = 'cube-coach:v1';
@@ -67,6 +75,7 @@ export function createAppStore(deps: AppDeps) {
     history: saved?.history ?? [],
     hint: null,
     version: 0,
+    lang: saved?.lang ?? defaultLang(typeof navigator !== 'undefined' ? navigator.language : 'en'),
 
     newScramble() {
       session = hintSession();
@@ -121,12 +130,14 @@ export function createAppStore(deps: AppDeps) {
       }
       set((s) => ({ version: s.version + 1 }));
     },
+
+    setLang: (lang) => set({ lang }),
   }));
 
   store.subscribe((s) => {
     const p: Persisted = {
       cube: s.cube, phase: s.phase, elapsedMs: s.elapsedMs,
-      hintsUsed: s.hintsUsed, history: s.history,
+      hintsUsed: s.hintsUsed, history: s.history, lang: s.lang,
     };
     try { deps.storage.setItem(KEY, JSON.stringify(p)); } catch { /* quota / private mode */ }
   });
