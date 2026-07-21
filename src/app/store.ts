@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import {
   applyMove, hintSession, isSolved, scramble, solve, solvedState, STAGES,
-  type CubeState, type HintSession, type Move, type Step,
+  type CaseKey, type CubeState, type HintSession, type Move, type PieceRef, type Step,
 } from '../core';
 
 export interface SolveRecord { ms: number; date: string; hints: number }
@@ -27,6 +27,7 @@ export interface TutorialState {
   deviations: number;
   prevCube: CubeState | null;          // one-level undo
   reveal: boolean;                     // goal-mode "show me"
+  recap: CaseKey | null;               // situation just completed (transient, not persisted)
 }
 
 export const LEVEL_UP: Record<AssistLevel, AssistLevel | null> =
@@ -40,12 +41,21 @@ const freshTutorial = (): TutorialState => ({
   levels: Array<AssistLevel>(7).fill('guided'),
   completed: Array<AssistLevel | null>(7).fill(null),
   plan: [], planIndex: 0, repairing: false, deviations: 0, prevCube: null, reveal: false,
+  recap: null,
 });
 
 function computeGuidance(cube: CubeState, stage: number) {
   const idx = STAGES.findIndex((st) => !st.goal(cube));
   if (idx === -1 || idx > stage) return { plan: [] as Step[], planIndex: 0, repairing: false };
   return { plan: STAGES[idx].solve(cube).steps, planIndex: 0, repairing: idx < stage };
+}
+
+const sameTargets = (a: PieceRef[], b: PieceRef[]): boolean =>
+  a.length === b.length && a.every((p, i) => p.kind === b[i].kind && p.piece === b[i].piece);
+
+/** The finished step's piece "landed" iff guidance moves on to different pieces. */
+function landed(done: Step, next: Step | undefined): boolean {
+  return !next || !sameTargets(done.targetPieces, next.targetPieces);
 }
 
 export interface AppDeps {
@@ -175,17 +185,22 @@ export function createAppStore(deps: AppDeps) {
           const prev = completed[t.stage];
           if (prev === null || LEVEL_RANK[level] > LEVEL_RANK[prev]) completed[t.stage] = level;
           next = { ...t, completed, phase: t.stage === 6 ? 'solvedAll' : 'stageDone',
-            plan: [], planIndex: 0, prevCube: null, reveal: false };
+            plan: [], planIndex: 0, prevCube: null, reveal: false, recap: null };
         } else {
           const expected = t.plan[t.planIndex];
           if (expected && expected.move.face === move.face && expected.move.turns === move.turns) {
             const planIndex = t.planIndex + 1;
-            next = planIndex >= t.plan.length
-              ? { ...t, ...computeGuidance(cube, t.stage), prevCube: s.cube, reveal: false }
-              : { ...t, planIndex, prevCube: s.cube, reveal: false };
+            if (planIndex >= t.plan.length) {
+              const g = computeGuidance(cube, t.stage);
+              next = { ...t, ...g, prevCube: s.cube, reveal: false,
+                recap: landed(expected, g.plan[0]) ? expected.caseKey : null };
+            } else {
+              next = { ...t, planIndex, prevCube: s.cube, reveal: false,
+                recap: landed(expected, t.plan[planIndex]) ? expected.caseKey : null };
+            }
           } else {
             next = { ...t, ...computeGuidance(cube, t.stage),
-              deviations: t.deviations + 1, prevCube: s.cube, reveal: false };
+              deviations: t.deviations + 1, prevCube: s.cube, reveal: false, recap: null };
           }
         }
         set({ cube, tutorial: next, hint: null });
@@ -241,10 +256,10 @@ export function createAppStore(deps: AppDeps) {
         if (STAGES[s.tutorial.stage].goal(s.cube)) {
           return { mode, hint: null, ...demote,
             tutorial: { ...s.tutorial, phase: s.tutorial.stage === 6 ? 'solvedAll' as TutorialPhase : 'stageDone' as TutorialPhase,
-              plan: [], planIndex: 0, prevCube: null, reveal: false } };
+              plan: [], planIndex: 0, prevCube: null, reveal: false, recap: null } };
         }
         return { mode, hint: null, ...demote,
-          tutorial: { ...s.tutorial, ...computeGuidance(s.cube, s.tutorial.stage), prevCube: null, reveal: false } };
+          tutorial: { ...s.tutorial, ...computeGuidance(s.cube, s.tutorial.stage), prevCube: null, reveal: false, recap: null } };
       }
       return { mode, hint: null, ...demote };
     }),
@@ -256,7 +271,7 @@ export function createAppStore(deps: AppDeps) {
         cube, phase: 'idle', startedAt: null, elapsedMs: 0, hint: null,
         version: s.version + 1,
         tutorial: { ...s.tutorial, ...computeGuidance(cube, s.tutorial.stage),
-          phase: 'working', deviations: 0, prevCube: null, reveal: false },
+          phase: 'working', deviations: 0, prevCube: null, reveal: false, recap: null },
       }));
     },
 
@@ -269,7 +284,7 @@ export function createAppStore(deps: AppDeps) {
       }
       set({
         tutorial: { ...s.tutorial, ...computeGuidance(s.cube, s.tutorial.stage),
-          phase: 'working', deviations: 0, prevCube: null, reveal: false },
+          phase: 'working', deviations: 0, prevCube: null, reveal: false, recap: null },
       });
     },
 
@@ -280,7 +295,7 @@ export function createAppStore(deps: AppDeps) {
       set((st) => ({
         cube: prev, version: st.version + 1,
         tutorial: { ...st.tutorial, ...computeGuidance(prev, st.tutorial.stage),
-          prevCube: null, reveal: false },
+          prevCube: null, reveal: false, recap: null },
       }));
     },
 
@@ -292,12 +307,12 @@ export function createAppStore(deps: AppDeps) {
 
     nextStage: () => set((s) => ({
       tutorial: { ...s.tutorial, stage: Math.min(6, s.tutorial.stage + 1), phase: 'intro',
-        plan: [], planIndex: 0, deviations: 0, prevCube: null, reveal: false },
+        plan: [], planIndex: 0, deviations: 0, prevCube: null, reveal: false, recap: null },
     })),
 
     restartTutorial: () => set((s) => ({
       tutorial: { ...s.tutorial, stage: 0, phase: 'intro',
-        plan: [], planIndex: 0, deviations: 0, prevCube: null, reveal: false },
+        plan: [], planIndex: 0, deviations: 0, prevCube: null, reveal: false, recap: null },
     })),
 
     revealStep: () => set((s) => ({ tutorial: { ...s.tutorial, reveal: true } })),
