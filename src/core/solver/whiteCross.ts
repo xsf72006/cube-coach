@@ -27,17 +27,17 @@ export function whiteCross(start: CubeState): StageResult {
       if (slot === piece && eo === 0) break; // solved
       if (slot >= 4 && slot <= 7) {
         // Wrong/flipped in the D layer: half-turn it up to the U layer.
-        push(ctx, alg(`${HOME_FACE[slot]}2`), 'cross.free', target);
+        push(ctx, alg(`${HOME_FACE[slot]}2`), 'cross.free', 'cross.trappedBottom', target);
       } else if (slot >= 8) {
-        push(ctx, alg(LIFT[`${slot}:${eo}`]), 'cross.lift', target);
+        push(ctx, alg(LIFT[`${slot}:${eo}`]), 'cross.lift', 'cross.inMiddle', target);
       } else if (eo === 0) {
         // Petal: align above home center, then drop in with a half turn.
-        push(ctx, uTurns(slot, piece - 4), 'cross.align', target);
-        push(ctx, alg(`${HOME_FACE[piece]}2`), 'cross.drop', target);
+        push(ctx, uTurns(slot, piece - 4), 'cross.align', 'cross.petal', target);
+        push(ctx, alg(`${HOME_FACE[piece]}2`), 'cross.drop', 'cross.petal', target);
       } else {
         // Flipped in the U layer: park it over its own home column, tuck into E slice.
-        push(ctx, uTurns(slot, piece - 4), 'cross.align', target);
-        push(ctx, alg(HOME_FACE[piece]), 'cross.tuck', target);
+        push(ctx, uTurns(slot, piece - 4), 'cross.align', 'cross.flippedTop', target);
+        push(ctx, alg(HOME_FACE[piece]), 'cross.tuck', 'cross.flippedTop', target);
       }
     }
   }

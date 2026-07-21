@@ -1,4 +1,4 @@
-import type { CubeState, PieceRef } from '../types';
+import type { CaseKey, CubeState, PieceRef } from '../types';
 import { alg, applyMoves } from '../moves';
 import { cloneState } from '../state';
 import { newCtx, push } from './steps';
@@ -26,19 +26,21 @@ export function yellowEdges(start: CubeState): StageResult {
       if (matched.length === 2 && matched.includes(0) && matched.includes(2)) oppositeSetup = k;
     }
     if (done >= 0) {
-      if (done > 0) push(ctx, [{ face: 'U', turns: done as 1 | 2 | 3 }], 'yellowEdges.align', target);
+      if (done > 0) push(ctx, [{ face: 'U', turns: done as 1 | 2 | 3 }], 'yellowEdges.align', 'yellowEdges.finalAlign', target);
       break;
     }
     const setup = adjacentSetup >= 0 ? adjacentSetup : oppositeSetup;
+    const caseKey: CaseKey = adjacentSetup >= 0 ? 'yellowEdges.adjacentPair'
+      : oppositeSetup >= 0 ? 'yellowEdges.oppositePair' : 'yellowEdges.noAnchor';
     if (setup > 0) {
-      push(ctx, [{ face: 'U', turns: setup as 1 | 2 | 3 }], 'yellowEdges.align', target);
+      push(ctx, [{ face: 'U', turns: setup as 1 | 2 | 3 }], 'yellowEdges.align', caseKey, target);
     }
     // If neither anchor was found (setup stays -1, e.g. a max-one-matched
     // 3-cycle pattern has no adjacent/opposite pair to align on), we fall
     // through and apply Sune unaligned anyway: it deliberately re-shuffles
     // the U layer into a pattern the next guard iteration CAN anchor on.
     // The guard counter bounds how many such unaligned attempts are allowed.
-    push(ctx, alg(SUNE), 'yellowEdges.cycle', target);
+    push(ctx, alg(SUNE), 'yellowEdges.cycle', caseKey, target);
   }
   return { steps: ctx.steps, state: ctx.state };
 }

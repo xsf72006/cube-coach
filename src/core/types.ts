@@ -26,5 +26,41 @@ export const REASON_KEYS = [
 ] as const;
 export type ReasonKey = (typeof REASON_KEYS)[number];
 
+export const CASE_KEYS = [
+  'cross.petal', 'cross.flippedTop', 'cross.trappedBottom', 'cross.inMiddle',
+  'corner.stuckBottom', 'corner.parkedTop',
+  'middle.stuck', 'middle.onTop',
+  'yellowCross.dot', 'yellowCross.lShape', 'yellowCross.line',
+  'yellowEdges.finalAlign', 'yellowEdges.adjacentPair', 'yellowEdges.oppositePair', 'yellowEdges.noAnchor',
+  'yellowCorners.oneHome', 'yellowCorners.noneHome',
+  'orient.twistCorner', 'orient.bringNext', 'orient.lastAlign',
+] as const;
+export type CaseKey = (typeof CASE_KEYS)[number];
+
+/** Each situation's canonical recipe, as ordered reason keys. Steps a solver
+ * skips (e.g. an already-aligned piece) simply never highlight. */
+export const CASE_RECIPES: Record<CaseKey, ReasonKey[]> = {
+  'cross.petal': ['cross.align', 'cross.drop'],
+  'cross.flippedTop': ['cross.align', 'cross.tuck'],
+  'cross.trappedBottom': ['cross.free'],
+  'cross.inMiddle': ['cross.lift'],
+  'corner.stuckBottom': ['corner.free'],
+  'corner.parkedTop': ['corner.align', 'corner.insert'],
+  'middle.stuck': ['middle.eject'],
+  'middle.onTop': ['middle.align', 'middle.insert'],
+  'yellowCross.dot': ['yellowCross.dance'],
+  'yellowCross.lShape': ['yellowCross.setup', 'yellowCross.dance'],
+  'yellowCross.line': ['yellowCross.setup', 'yellowCross.dance'],
+  'yellowEdges.finalAlign': ['yellowEdges.align'],
+  'yellowEdges.adjacentPair': ['yellowEdges.align', 'yellowEdges.cycle'],
+  'yellowEdges.oppositePair': ['yellowEdges.align', 'yellowEdges.cycle'],
+  'yellowEdges.noAnchor': ['yellowEdges.cycle'],
+  'yellowCorners.oneHome': ['yellowCorners.cycle'],
+  'yellowCorners.noneHome': ['yellowCorners.cycle'],
+  'orient.twistCorner': ['orient.twist'],
+  'orient.bringNext': ['orient.next'],
+  'orient.lastAlign': ['orient.final'],
+};
+
 /** One solver move plus what the UI needs to teach it. */
-export interface Step { move: Move; reasonKey: ReasonKey; targetPieces: PieceRef[] }
+export interface Step { move: Move; reasonKey: ReasonKey; caseKey: CaseKey; targetPieces: PieceRef[] }

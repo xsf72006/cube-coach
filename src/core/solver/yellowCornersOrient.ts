@@ -19,14 +19,14 @@ export function yellowCornersOrient(start: CubeState): StageResult {
       // would leave the D layer permanently scrambled. Two applications is
       // one "unit"; a corner needs at most two units (4 total) to orient.
       const occupant: PieceRef[] = [{ kind: 'corner', piece: ctx.state.cp[0] }];
-      push(ctx, alg(TWIST), 'orient.twist', occupant);
-      push(ctx, alg(TWIST), 'orient.twist', occupant);
+      push(ctx, alg(TWIST), 'orient.twist', 'orient.twistCorner', occupant);
+      push(ctx, alg(TWIST), 'orient.twist', 'orient.twistCorner', occupant);
       continue;
     }
     if ([1, 2, 3].some((s) => ctx.state.co[s] !== 0)) {
       // U sends new.cp[0] = old.cp[3] (see moves.ts's U def), so the piece
       // rotating into URF is the one currently at slot 3, not slot 1.
-      push(ctx, alg('U'), 'orient.next', [{ kind: 'corner', piece: ctx.state.cp[3] }]);
+      push(ctx, alg('U'), 'orient.next', 'orient.bringNext', [{ kind: 'corner', piece: ctx.state.cp[3] }]);
       continue;
     }
     // All U corners oriented: the whole cube is solved up to a U-layer rotation.
@@ -34,7 +34,7 @@ export function yellowCornersOrient(start: CubeState): StageResult {
     const k = (4 - slotOfUR) % 4;
     if (k > 0) {
       const target: PieceRef[] = [0, 1, 2, 3].map((piece) => ({ kind: 'edge', piece }));
-      push(ctx, [{ face: 'U', turns: k as 1 | 2 | 3 }], 'orient.final', target);
+      push(ctx, [{ face: 'U', turns: k as 1 | 2 | 3 }], 'orient.final', 'orient.lastAlign', target);
     }
     if (!isSolved(ctx.state)) throw new Error('yellowCornersOrient finished unsolved');
     break;
