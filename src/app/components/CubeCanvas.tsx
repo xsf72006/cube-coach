@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { applyMove } from '../../core';
-import { createCubeRenderer, type CubeRenderer } from '../../render';
+import { createCubeRenderer, webglSupported, type CubeRenderer } from '../../render';
+import { useT } from '../i18n';
 import { useAppStore } from '../store';
 
 function accentFromCss(): number {
@@ -9,11 +10,14 @@ function accentFromCss(): number {
   return raw.startsWith('#') ? parseInt(raw.slice(1), 16) : 0x9c4631;
 }
 
-export function CubeCanvas() {
+export function CubeCanvas({ probe = webglSupported }: { probe?: () => boolean }) {
+  const t = useT();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [supported] = useState(probe);
 
   useEffect(() => {
-    const renderer: CubeRenderer = createCubeRenderer(canvasRef.current!, {
+    if (!supported || !canvasRef.current) return;
+    const renderer: CubeRenderer = createCubeRenderer(canvasRef.current, {
       accentHex: accentFromCss(),
       onUserMove: (move) => {
         const st = useAppStore.getState();
@@ -31,7 +35,8 @@ export function CubeCanvas() {
       }
     });
     return () => { unsubscribe(); renderer.dispose(); };
-  }, []);
+  }, [supported]);
 
+  if (!supported) return <div className="canvas-fallback">{t('fallback.webgl')}</div>;
   return <canvas ref={canvasRef} className="cube-canvas" aria-label="3×3 puzzle cube" />;
 }

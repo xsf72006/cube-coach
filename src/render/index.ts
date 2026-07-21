@@ -11,6 +11,15 @@ import { buildGuide } from './overlay';
 
 export { resolveDrag } from './input';
 
+export function webglSupported(): boolean {
+  try {
+    const probe = document.createElement('canvas');
+    return probe.getContext('webgl2') !== null || probe.getContext('webgl') !== null;
+  } catch {
+    return false;
+  }
+}
+
 export interface CubeRenderer {
   setState(state: CubeState): void;
   playMove(move: Move, after: CubeState): void;
