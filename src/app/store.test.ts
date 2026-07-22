@@ -262,6 +262,53 @@ describe('tutorial machine', () => {
     expect(statesEqual(store.getState().cube, solvedState())).toBe(false);
   });
 
+  it('jumpToStage returns to a completed stage with a drill-ready cube', () => {
+    const { store } = tutorialStore();
+    store.getState().beginStage();
+    followPlan(store);               // stage 0 ✓
+    store.getState().nextStage();
+    store.getState().beginStage();
+    followPlan(store);               // stage 1 ✓
+    store.getState().nextStage();    // at stage 2 intro
+    store.getState().jumpToStage(0);
+    const s = store.getState();
+    expect(s.tutorial.stage).toBe(0);
+    expect(s.tutorial.phase).toBe('intro');
+    expect(s.tutorial.completed[1]).toBe('guided'); // ticks intact
+    expect(STAGES[0].goal(s.cube)).toBe(false);     // something to drill
+    store.getState().beginStage();
+    expect(store.getState().tutorial.phase).toBe('working');
+    followPlan(store);
+    expect(store.getState().tutorial.phase).toBe('stageDone');
+  });
+
+  it('jumpToStage ignores stages that are not completed', () => {
+    const { store } = tutorialStore();
+    store.getState().beginStage();
+    const before = store.getState();
+    store.getState().jumpToStage(3);
+    expect(store.getState()).toBe(before); // untouched
+  });
+
+  it('a drill cube never arrives with the stage already solved', () => {
+    // Hunt a seed whose first deal would satisfy the yellow-cross goal after
+    // pre-solving the earlier stages (~1/8 odds), then check the dealer re-deals.
+    let seed = -1;
+    for (let c = 0; c < 2000; c++) {
+      let cube = scramble(mulberry32(c)).reduce(applyMove, solvedState());
+      for (let i = 0; i < 3; i++) cube = STAGES[i].solve(cube).state;
+      if (STAGES[3].goal(cube)) { seed = c; break; }
+    }
+    expect(seed).toBeGreaterThanOrEqual(0);
+    const store = createAppStore(fakeDeps(seed));
+    store.getState().setMode('tutorial');
+    store.setState((st) => ({ tutorial: { ...st.tutorial, stage: 3 } }));
+    store.getState().restartStage();
+    const s = store.getState();
+    expect(STAGES[3].goal(s.cube)).toBe(false);
+    expect(s.tutorial.plan.length).toBeGreaterThan(0);
+  });
+
   it('persists tutorial progress and language; rejects a garbage phase blob', () => {
     const d = fakeDeps(12);
     const store = createAppStore(d);

@@ -16,6 +16,7 @@ export function TutorialPanel() {
   const beginStage = useAppStore((s) => s.beginStage);
   const nextStage = useAppStore((s) => s.nextStage);
   const restartStage = useAppStore((s) => s.restartStage);
+  const jumpToStage = useAppStore((s) => s.jumpToStage);
   const restartTutorial = useAppStore((s) => s.restartTutorial);
   const setLevel = useAppStore((s) => s.setLevel);
   const undoMove = useAppStore((s) => s.undoMove);
@@ -30,13 +31,24 @@ export function TutorialPanel() {
     <aside className="panel">
       <p className="eyebrow">{t('tutorial.eyebrow')}</p>
       <ol className="stage-list">
-        {STAGE_ORDER.map((k, i) => (
-          <li key={k} className={`stage-row${i === tut.stage ? ' active' : ''}`}>
-            <span className="stage-num">{i + 1}</span>
-            <span>{STAGE_CONTENT[lang][k].name}</span>
-            {tut.completed[i] && <span className="stage-tick">✓ {t(LEVEL_KEYS[tut.completed[i]!])}</span>}
-          </li>
-        ))}
+        {STAGE_ORDER.map((k, i) => {
+          const done = tut.completed[i];
+          const rowClass = `stage-row${i === tut.stage ? ' active' : ''}`;
+          const row = (
+            <>
+              <span className="stage-num">{i + 1}</span>
+              <span>{STAGE_CONTENT[lang][k].name}</span>
+              {done && <span className="stage-tick">✓ {t(LEVEL_KEYS[done])}</span>}
+            </>
+          );
+          return (
+            <li key={k}>
+              {done
+                ? <button className={rowClass} onClick={() => jumpToStage(i)}>{row}</button>
+                : <div className={rowClass}>{row}</div>}
+            </li>
+          );
+        })}
       </ol>
 
       {tut.phase === 'intro' && (

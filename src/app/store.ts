@@ -129,6 +129,7 @@ export interface AppState {
   setLevel(stageIdx: number, level: AssistLevel): void;
   nextStage(): void;
   restartStage(): void;
+  jumpToStage(stageIdx: number): void;
   restartTutorial(): void;
   revealStep(): void;
 }
@@ -143,6 +144,17 @@ export function personalBest(history: SolveRecord[]): number | null {
 
 export function createAppStore(deps: AppDeps) {
   let session: HintSession = hintSession();
+
+  /** Fresh scramble with the stages before `stage` pre-solved. Re-deals when
+   * the scramble already satisfies the stage's goal (real odds for the later
+   * stages — ~1/8 for the yellow cross), so a drill always has work to do. */
+  function dealDrillCube(stage: number): CubeState {
+    for (let tries = 0; ; tries++) {
+      let cube = scramble(deps.random).reduce(applyMove, solvedState());
+      for (let i = 0; i < stage; i++) cube = STAGES[i].solve(cube).state;
+      if (!STAGES[stage].goal(cube) || tries >= 20) return cube;
+    }
+  }
 
   let rawSaved: string | null = null;
   try { rawSaved = deps.storage.getItem(STORAGE_KEY); } catch { /* storage unavailable/broken */ }
@@ -319,17 +331,25 @@ export function createAppStore(deps: AppDeps) {
     })),
 
     restartStage() {
-      const s = get();
       session = hintSession();
-      // Fresh scramble, then fast-forward the earlier stages so the cube
-      // arrives ready to drill this one.
-      let cube = scramble(deps.random).reduce(applyMove, solvedState());
-      for (let i = 0; i < s.tutorial.stage; i++) cube = STAGES[i].solve(cube).state;
+      const cube = dealDrillCube(get().tutorial.stage);
       set((st) => ({
         cube, phase: 'idle', startedAt: null, elapsedMs: 0, hint: null,
         version: st.version + 1,
         tutorial: { ...st.tutorial, ...computeGuidance(cube, st.tutorial.stage),
           phase: 'working', deviations: 0, prevCube: null, reveal: false, recap: null },
+      }));
+    },
+
+    jumpToStage(stageIdx) {
+      if (get().tutorial.completed[stageIdx] === null) return;
+      session = hintSession();
+      const cube = dealDrillCube(stageIdx);
+      set((st) => ({
+        cube, phase: 'idle', startedAt: null, elapsedMs: 0, hint: null,
+        version: st.version + 1,
+        tutorial: { ...st.tutorial, stage: stageIdx, phase: 'intro',
+          plan: [], planIndex: 0, deviations: 0, prevCube: null, reveal: false, recap: null },
       }));
     },
 

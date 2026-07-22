@@ -45,6 +45,21 @@ describe('tutorial mode', () => {
     expect(t.stage).toBe(0);
   });
 
+  it('completed stage rows are tappable and jump back to that stage', () => {
+    useAppStore.getState().restartTutorial();
+    useAppStore.setState((s) => ({ tutorial: {
+      ...s.tutorial, stage: 1,
+      completed: ['guided', null, null, null, null, null, null],
+    } }));
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Tutorial' }));
+    expect(document.querySelectorAll('.stage-row').length).toBe(7);
+    expect(document.querySelectorAll('button.stage-row').length).toBe(1);
+    fireEvent.click(document.querySelector('button.stage-row')!);
+    expect(useAppStore.getState().tutorial.stage).toBe(0);
+    expect(useAppStore.getState().tutorial.phase).toBe('intro');
+  });
+
   it('the level selector changes the stage assist level', () => {
     useAppStore.getState().restartTutorial();
     render(<App />);
