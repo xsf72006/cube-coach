@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  alg, applyMove, applyMoves, invertMoves, isSolved, scramble, solvedState, statesEqual, type Move,
+  alg, applyMove, applyMoves, invertMoves, isSolved, scramble, solvedState, statesEqual,
+  STAGES, type Move,
 } from '../core';
 import { mulberry32 } from '../core/testing/seededRng';
 import { createAppStore, personalBest, type AppDeps } from './store';
@@ -210,6 +211,41 @@ describe('tutorial machine', () => {
     expect(store.getState().tutorial.phase).toBe('solvedAll');
     expect(isSolved(store.getState().cube)).toBe(true);
     expect(total).toBeGreaterThan(20);
+  });
+
+  it('restartStage re-scrambles with earlier stages pre-solved and stays on the stage', () => {
+    const { store } = tutorialStore();
+    store.getState().beginStage();
+    followPlan(store);               // stage 0 done
+    store.getState().nextStage();
+    store.getState().beginStage();   // stage 1 working
+    store.getState().restartStage();
+    const s = store.getState();
+    expect(s.tutorial.stage).toBe(1);
+    expect(s.tutorial.phase).toBe('working');
+    expect(s.tutorial.deviations).toBe(0);
+    expect(s.tutorial.repairing).toBe(false);
+    expect(STAGES[0].goal(s.cube)).toBe(true); // fresh cube arrives ready for this stage
+    expect(s.tutorial.plan.length).toBeGreaterThan(0);
+    followPlan(store);               // the drill is completable
+    expect(store.getState().tutorial.phase).toBe('stageDone');
+  });
+
+  it('restartTutorial mid-run returns to the day-one state but keeps the ticks', () => {
+    const { store } = tutorialStore();
+    store.getState().beginStage();
+    followPlan(store);
+    store.getState().nextStage();
+    store.getState().beginStage();
+    store.getState().restartTutorial();
+    const s = store.getState();
+    expect(s.tutorial.stage).toBe(0);
+    expect(s.tutorial.phase).toBe('intro');
+    expect(statesEqual(s.cube, solvedState())).toBe(true);
+    expect(s.tutorial.completed[0]).toBe('guided'); // best-level ticks survive
+    store.getState().beginStage();   // Begin re-scrambles, exactly like day one
+    expect(store.getState().tutorial.phase).toBe('working');
+    expect(statesEqual(store.getState().cube, solvedState())).toBe(false);
   });
 
   it('persists tutorial progress and language; rejects a garbage phase blob', () => {

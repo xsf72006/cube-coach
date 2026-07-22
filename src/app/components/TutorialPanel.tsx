@@ -15,6 +15,7 @@ export function TutorialPanel() {
   const tut = useAppStore((s) => s.tutorial);
   const beginStage = useAppStore((s) => s.beginStage);
   const nextStage = useAppStore((s) => s.nextStage);
+  const restartStage = useAppStore((s) => s.restartStage);
   const restartTutorial = useAppStore((s) => s.restartTutorial);
   const setLevel = useAppStore((s) => s.setLevel);
   const undoMove = useAppStore((s) => s.undoMove);
@@ -91,9 +92,13 @@ export function TutorialPanel() {
               <span className="goal-label">{t('tutorial.goalLabel')}</span> {content.goal}
             </p>
           )}
-          <button className="btn-secondary" onClick={undoMove} disabled={!tut.prevCube}>
-            {t('btn.undo')}
-          </button>
+          <div className="btn-row">
+            <button className="btn-secondary" onClick={undoMove} disabled={!tut.prevCube}>
+              {t('btn.undo')}
+            </button>
+            <button className="btn-secondary" onClick={restartStage}>{t('btn.restartStage')}</button>
+            <button className="btn-secondary" onClick={restartTutorial}>{t('btn.startOver')}</button>
+          </div>
         </section>
       )}
 

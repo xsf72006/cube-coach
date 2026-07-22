@@ -11,7 +11,7 @@ export function fmt(s: string, vars: Record<string, string | number>): string {
 export type UiKey =
   | 'tab.exercise' | 'tab.tutorial'
   | 'btn.scramble' | 'btn.hint' | 'btn.undo' | 'btn.begin' | 'btn.continue'
-  | 'btn.showMe' | 'btn.startOver' | 'btn.resetCube'
+  | 'btn.showMe' | 'btn.startOver' | 'btn.restartStage' | 'btn.resetCube'
   | 'status.ready' | 'status.scrambled' | 'status.solving' | 'status.solvedIn' | 'status.hintsSuffix'
   | 'exercise.eyebrow' | 'exercise.recent' | 'exercise.empty' | 'exercise.best' | 'exercise.hintsMark'
   | 'tutorial.eyebrow' | 'tutorial.stageOf' | 'tutorial.goalLabel'
@@ -32,6 +32,7 @@ export const UI_STRINGS: Record<Lang, Record<UiKey, string>> = {
     'btn.continue': 'Continue',
     'btn.showMe': 'Show me',
     'btn.startOver': 'Start over',
+    'btn.restartStage': 'Restart stage',
     'btn.resetCube': 'Reset the cube',
     'status.ready': '● Ready — scramble to start',
     'status.scrambled': '● Scrambled — your first turn starts the timer',
@@ -69,6 +70,7 @@ export const UI_STRINGS: Record<Lang, Record<UiKey, string>> = {
     'btn.continue': '繼續',
     'btn.showMe': '示範',
     'btn.startOver': '重新開始',
+    'btn.restartStage': '重玩本關',
     'btn.resetCube': '重設方塊',
     'status.ready': '● 準備好了 — 按「打亂」開始',
     'status.scrambled': '● 已打亂 — 你的第一步會開始計時',

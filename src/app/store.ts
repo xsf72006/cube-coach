@@ -128,6 +128,7 @@ export interface AppState {
   undoMove(): void;
   setLevel(stageIdx: number, level: AssistLevel): void;
   nextStage(): void;
+  restartStage(): void;
   restartTutorial(): void;
   revealStep(): void;
 }
@@ -317,10 +318,32 @@ export function createAppStore(deps: AppDeps) {
         plan: [], planIndex: 0, deviations: 0, prevCube: null, reveal: false, recap: null },
     })),
 
-    restartTutorial: () => set((s) => ({
-      tutorial: { ...s.tutorial, stage: 0, phase: 'intro',
-        plan: [], planIndex: 0, deviations: 0, prevCube: null, reveal: false, recap: null },
-    })),
+    restartStage() {
+      const s = get();
+      session = hintSession();
+      // Fresh scramble, then fast-forward the earlier stages so the cube
+      // arrives ready to drill this one.
+      let cube = scramble(deps.random).reduce(applyMove, solvedState());
+      for (let i = 0; i < s.tutorial.stage; i++) cube = STAGES[i].solve(cube).state;
+      set((st) => ({
+        cube, phase: 'idle', startedAt: null, elapsedMs: 0, hint: null,
+        version: st.version + 1,
+        tutorial: { ...st.tutorial, ...computeGuidance(cube, st.tutorial.stage),
+          phase: 'working', deviations: 0, prevCube: null, reveal: false, recap: null },
+      }));
+    },
+
+    // Back to the day-one state: solved cube at the stage-1 intro (Begin
+    // re-scrambles). Best-level ticks survive.
+    restartTutorial() {
+      session = hintSession();
+      set((s) => ({
+        cube: solvedState(), phase: 'idle', startedAt: null, elapsedMs: 0, hint: null,
+        version: s.version + 1,
+        tutorial: { ...s.tutorial, stage: 0, phase: 'intro',
+          plan: [], planIndex: 0, deviations: 0, prevCube: null, reveal: false, recap: null },
+      }));
+    },
 
     revealStep: () => set((s) => ({ tutorial: { ...s.tutorial, reveal: true } })),
   }));
