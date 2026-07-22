@@ -231,6 +231,20 @@ describe('tutorial machine', () => {
     expect(store.getState().tutorial.phase).toBe('stageDone');
   });
 
+  it('restartStage from the stage-done screen re-drills the same stage', () => {
+    const { store } = tutorialStore();
+    store.getState().beginStage();
+    followPlan(store);               // stage 0 → stageDone
+    expect(store.getState().tutorial.phase).toBe('stageDone');
+    store.getState().restartStage();
+    const s = store.getState();
+    expect(s.tutorial.phase).toBe('working');
+    expect(s.tutorial.stage).toBe(0);
+    expect(s.tutorial.plan.length).toBeGreaterThan(0);
+    followPlan(store);               // the redo is completable too
+    expect(store.getState().tutorial.phase).toBe('stageDone');
+  });
+
   it('restartTutorial mid-run returns to the day-one state but keeps the ticks', () => {
     const { store } = tutorialStore();
     store.getState().beginStage();

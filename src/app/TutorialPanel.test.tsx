@@ -34,6 +34,17 @@ describe('tutorial mode', () => {
     expect(document.querySelectorAll('.recipe .recipe-step.current').length).toBe(1);
   });
 
+  it('the stage-done card offers a restart alongside continue', () => {
+    useAppStore.getState().restartTutorial();
+    useAppStore.setState((s) => ({ tutorial: { ...s.tutorial, phase: 'stageDone' as const } }));
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Tutorial' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Restart stage' }));
+    const t = useAppStore.getState().tutorial;
+    expect(t.phase).toBe('working');
+    expect(t.stage).toBe(0);
+  });
+
   it('the level selector changes the stage assist level', () => {
     useAppStore.getState().restartTutorial();
     render(<App />);

@@ -110,14 +110,20 @@ export function TutorialPanel() {
               {fmt(t('tutorial.cleanSuggest'), { level: t(LEVEL_KEYS[LEVEL_UP[level]!]) })}
             </p>
           )}
-          <button className="btn-primary" onClick={nextStage}>{t('btn.continue')}</button>
+          <div className="btn-row">
+            <button className="btn-primary" onClick={nextStage}>{t('btn.continue')}</button>
+            <button className="btn-secondary" onClick={restartStage}>{t('btn.restartStage')}</button>
+          </div>
         </section>
       )}
 
       {tut.phase === 'solvedAll' && (
         <section className="card">
           <p className="status status-solved">{t('tutorial.allSolved')}</p>
-          <button className="btn-primary" onClick={restartTutorial}>{t('btn.startOver')}</button>
+          <div className="btn-row">
+            <button className="btn-primary" onClick={restartTutorial}>{t('btn.startOver')}</button>
+            <button className="btn-secondary" onClick={restartStage}>{t('btn.restartStage')}</button>
+          </div>
         </section>
       )}
     </aside>
