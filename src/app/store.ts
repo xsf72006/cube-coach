@@ -198,6 +198,13 @@ export function createAppStore(deps: AppDeps) {
               next = { ...t, planIndex, prevCube: s.cube, reveal: false,
                 recap: landed(expected, t.plan[planIndex]) ? expected.caseKey : null };
             }
+          } else if (expected && expected.move.face === move.face && expected.move.turns === 2) {
+            // Half a half turn is progress, not a deviation: a re-solve here would
+            // route the piece through another case and point the arrow backwards.
+            const remainder = ((2 - move.turns + 4) % 4) as 1 | 3;
+            const plan = [...t.plan];
+            plan[t.planIndex] = { ...expected, move: { face: move.face, turns: remainder } };
+            next = { ...t, plan, prevCube: s.cube, reveal: false, recap: null };
           } else {
             next = { ...t, ...computeGuidance(cube, t.stage),
               deviations: t.deviations + 1, prevCube: s.cube, reveal: false, recap: null };

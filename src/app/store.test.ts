@@ -259,6 +259,36 @@ describe('tutorial machine', () => {
     expect(store.getState().tutorial.deviations).toBe(1);
   });
 
+  it('a quarter turn toward a half-turn step is progress, not a deviation', () => {
+    const store = createAppStore(deps);
+    store.getState().setMode('tutorial');
+    store.setState({ cube: applyMoves(solvedState(), alg('F2')) });
+    store.getState().beginStage();
+    const t0 = store.getState().tutorial;
+    expect(t0.plan[t0.planIndex].move).toEqual({ face: 'F', turns: 2 });
+    store.getState().applyUserMove({ face: 'F', turns: 1 });
+    const t1 = store.getState().tutorial;
+    expect(t1.deviations).toBe(0);
+    expect(t1.recap).toBeNull();
+    expect(t1.plan[t1.planIndex].move).toEqual({ face: 'F', turns: 1 }); // remainder, same direction
+    expect(t1.plan[t1.planIndex].caseKey).toBe('cross.petal'); // card stays on the same situation
+    store.getState().applyUserMove({ face: 'F', turns: 1 });
+    expect(store.getState().tutorial.phase).toBe('stageDone');
+  });
+
+  it('a half turn started counterclockwise guides the remainder counterclockwise', () => {
+    const store = createAppStore(deps);
+    store.getState().setMode('tutorial');
+    store.setState({ cube: applyMoves(solvedState(), alg('F2')) });
+    store.getState().beginStage();
+    store.getState().applyUserMove({ face: 'F', turns: 3 });
+    const t1 = store.getState().tutorial;
+    expect(t1.deviations).toBe(0);
+    expect(t1.plan[t1.planIndex].move).toEqual({ face: 'F', turns: 3 });
+    store.getState().applyUserMove({ face: 'F', turns: 3 });
+    expect(store.getState().tutorial.phase).toBe('stageDone');
+  });
+
   it('an undo clears the recap', () => {
     const store = createAppStore(deps);
     store.getState().setMode('tutorial');
